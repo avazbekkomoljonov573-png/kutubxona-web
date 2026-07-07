@@ -103,8 +103,8 @@
                             <th class="py-3 border-0">So'nggi faollik</th>
                         </tr>
                     </thead>
-                    <tbody>
-                        @foreach($students as $student)
+                    <tbody id="studentsTableBody">
+                        @foreach($students as $index => $student)
                             @php
                                 $emailParts = explode('@', $student->email);
                                 $emailHidden = $emailParts[0] ? substr($emailParts[0], 0, 3) . '***@' . ($emailParts[1] ?? '') : $student->email;
@@ -112,7 +112,7 @@
                                 $lastActiveUz = $student->last_active_at ? $student->last_active_at->timezone('Asia/Tashkent')->format('Y-m-d H:i') : '—';
                                 $registeredUz = $student->created_at ? $student->created_at->timezone('Asia/Tashkent')->format('Y-m-d H:i') : '—';
                             @endphp
-                            <tr>
+                            <tr class="student-row {{ $index >= 5 ? 'hidden-row' : '' }}" data-index="{{ $index }}">
                                 <td class="py-3 px-4 font-weight-bold text-primary">#{{ $student->id }}</td>
                                 <td class="py-3 font-weight-bold">{{ $student->name }}</td>
                                 <td class="py-3 text-muted">{{ $emailHidden }}</td>
@@ -135,10 +135,18 @@
             </div>
         </div>
         
+        @if($students->count() > 5)
+        <div class="text-center py-3" style="background-color: #1f2937; border-top: 1px solid rgba(255,255,255,0.1);">
+            <button type="button" id="toggleRowsBtn" class="btn btn-primary px-4 py-2" style="border-radius: 10px;">
+                <i class="fas fa-chevron-down mr-2"></i> <span id="toggleBtnText">Ko'proq ko'rish</span> (<span id="hiddenRowCount">{{ $students->count() - 5 }}</span> ta yashirin)
+            </button>
+        </div>
+        @endif
+        
         <div class="card-footer bg-dark border-0 p-3" style="border-radius: 0 0 18px 18px; background-color: #1f2937 !important;">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
                 <div class="text-muted small mb-2 mb-md-0">
-                    Ko'rsatilmoqda: <b>{{ ($students->firstItem() ?? 0) }}-{{ ($students->lastItem() ?? 0) }}</b> tadan <b>{{ $totalUsers }}</b> qator bor
+                    Ko'rsatilmoqda: <b id="visibleRowsText">1-{{ min(5, $students->count()) }}</b> tadan <b>{{ $students->count() }}</b> qator bor
                 </div>
                 <div class="text-muted small mb-2 mb-md-0">
                     <b>{{ $onlineCount }}</b> ta Online · <b>{{ $offlineCount }}</b> ta Offline
@@ -183,5 +191,77 @@
         background-color: #4b5563 !important;
         color: #fff !important;
     }
+    
+    /* Yashirin qatorlar */
+    .hidden-row {
+        display: none;
+    }
+    
+    /* Tugma animatsiyasi */
+    #toggleRowsBtn {
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+    }
+    
+    #toggleRowsBtn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4);
+    }
+    
+    #toggleRowsBtn i {
+        transition: transform 0.3s ease;
+    }
+    
+    #toggleRowsBtn.expanded i {
+        transform: rotate(180deg);
+    }
 </style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const toggleBtn = document.getElementById('toggleRowsBtn');
+    const toggleBtnText = document.getElementById('toggleBtnText');
+    const hiddenRowCount = document.getElementById('hiddenRowCount');
+    const visibleRowsText = document.getElementById('visibleRowsText');
+    const hiddenRows = document.querySelectorAll('.hidden-row');
+    const totalRows = document.querySelectorAll('.student-row').length;
+    let isExpanded = false;
+    
+    if (toggleBtn) {
+        toggleBtn.addEventListener('click', function() {
+            isExpanded = !isExpanded;
+            
+            hiddenRows.forEach(row => {
+                if (isExpanded) {
+                    row.classList.remove('hidden-row');
+                } else {
+                    row.classList.add('hidden-row');
+                }
+            });
+            
+            if (isExpanded) {
+                toggleBtn.classList.add('expanded');
+                toggleBtnText.textContent = 'Kamroq ko\'rish';
+                toggleBtn.querySelector('i').classList.remove('fa-chevron-down');
+                toggleBtn.querySelector('i').classList.add('fa-chevron-up');
+                hiddenRowCount.textContent = '0';
+                visibleRowsText.textContent = '1-' + totalRows;
+            } else {
+                toggleBtn.classList.remove('expanded');
+                toggleBtnText.textContent = 'Ko\'proq ko\'rish';
+                toggleBtn.querySelector('i').classList.remove('fa-chevron-up');
+                toggleBtn.querySelector('i').classList.add('fa-chevron-down');
+                hiddenRowCount.textContent = (totalRows - 5);
+                visibleRowsText.textContent = '1-5';
+                
+                // Jadval boshiga scroll qilish
+                document.getElementById('studentsTableBody').scrollIntoView({ 
+                    behavior: 'smooth', 
+                    block: 'start' 
+                });
+            }
+        });
+    }
+});
+</script>
 @endsection
