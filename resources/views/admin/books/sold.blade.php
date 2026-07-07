@@ -271,14 +271,11 @@
                     <div class="empty-state text-center py-5">
                         <i class="fas fa-store-slash fa-3x mb-3 text-muted"></i>
                         <h5 class="text-white">Hozircha bu bo'limda kitoblar mavjud emas</h5>
-                        <p class="text-muted mb-3">Yuqoridagi "Yangi Kitob" tugmasi orqali birinchi sotuv kitobingizni qo'shing.</p>
-                        <button type="button" class="btn btn-primary rounded-pill px-4 py-2 btn-anim btn-add-new" onclick="toggleForm()">
-                            <i class="fas fa-plus mr-2"></i> Kitob qo'shish
-                        </button>
+                        <p class="text-muted mb-0">Yuqoridagi "Yangi Kitob" tugmasi orqali birinchi sotuv kitobingizni qo'shing.</p>
                     </div>
                 @else
                     @foreach($books->chunk(25) as $chunk)
-                        <div class="carousel-wrapper">
+                        <div class="carousel-wrapper mb-4">
                             <button type="button" class="carousel-arrow carousel-arrow-left"><i class="fas fa-chevron-left"></i></button>
                             <div class="carousel-viewport">
                                 <div class="carousel-track">
@@ -657,41 +654,16 @@
     .view-btn.active { background-image: linear-gradient(135deg, #4e73df, #375ac4); color: #fff; box-shadow: 0 2px 8px rgba(78, 115, 223, 0.4); }
 
     /* ==== Karusel ==== */
-    .carousel-wrapper { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; }
-    .carousel-viewport { flex: 1; overflow: hidden; position: relative; }
-    .carousel-track { 
-        display: flex; 
-        gap: 16px; 
-        will-change: transform; 
-        transition: transform 0.7s ease;
-    }
-    .carousel-card { 
-        flex: 0 0 auto; 
-        width: 210px;
-    }
+    .carousel-wrapper { display: flex; align-items: center; gap: 10px; }
+    .carousel-viewport { flex: 1; overflow: hidden; }
+    .carousel-track { display: flex; gap: 16px; will-change: transform; }
+    .carousel-card { flex: 0 0 auto; width: 210px; }
     .carousel-arrow {
-        flex-shrink: 0; 
-        width: 42px; 
-        height: 42px; 
-        border-radius: 50%;
-        background: #1e293b; 
-        border: 1px solid rgba(255,255,255,0.1); 
-        color: #cbd5e1;
-        cursor: pointer; 
-        transition: all 0.2s ease; 
-        z-index: 2;
-        display: flex;
-        align-items: center;
-        justify-content: center;
+        flex-shrink: 0; width: 42px; height: 42px; border-radius: 50%;
+        background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1;
+        cursor: pointer; transition: all 0.2s ease; z-index: 2;
     }
-    .carousel-arrow:hover { 
-        background-image: linear-gradient(135deg, #4e73df, #375ac4); 
-        color: #fff; 
-        transform: scale(1.08); 
-    }
-    .carousel-arrow:active {
-        transform: scale(0.95);
-    }
+    .carousel-arrow:hover { background-image: linear-gradient(135deg, #4e73df, #375ac4); color: #fff; transform: scale(1.08); }
 
     /* ==== Kitob kartalari ==== */
     .book-card { background: #1e293b; border-radius: 14px; overflow: hidden; height: 100%; display: flex; flex-direction: column; transition: transform 0.25s ease, box-shadow 0.25s ease; border: 1px solid rgba(255,255,255,0.04); }
@@ -901,7 +873,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (totalRows > 0) renderTablePage(1);
 
     // ---- Karusel (har bir qator mustaqil, 30 soniyada bitta qadam) ----
-    const STEP_INTERVAL = 30000; // 30 soniya
+    const STEP_INTERVAL = 30000;
 
     document.querySelectorAll('.carousel-wrapper').forEach(function (wrapper) {
         const track = wrapper.querySelector('.carousel-track');
@@ -917,27 +889,29 @@ document.addEventListener('DOMContentLoaded', function () {
             if (w <= 480) return 1;
             if (w <= 767) return 2;
             if (w <= 991) return 3;
-            return 4; // aynan 4 ta karta ko'rinishi kerak
+            return 4;
         }
 
         function applyCardWidths() {
             const viewport = wrapper.querySelector('.carousel-viewport');
             const visibleCount = getVisibleCount();
             const viewportWidth = viewport.clientWidth;
+            // Agar viewport hali kengligi 0 bo'lsa (masalan blok yashirin),
+            // eski kenglikni saqlab qolamiz.
             const width = (viewportWidth - (visibleCount - 1) * gap) / visibleCount;
-            track.querySelectorAll('.carousel-card').forEach(card => {
-                card.style.width = width + 'px';
-            });
+            if (viewportWidth > 0) {
+                track.querySelectorAll('.carousel-card').forEach(card => { card.style.width = width + 'px'; });
+            }
             return width;
         }
 
         const cardCount = originalCards.length;
         let cardFullWidth = applyCardWidths() + gap;
-        const visibleEstimate = Math.max(1, Math.floor(wrapper.querySelector('.carousel-viewport').offsetWidth / cardFullWidth));
+        const initialViewportWidth = wrapper.querySelector('.carousel-viewport').offsetWidth;
+        const visibleEstimate = Math.max(1, Math.floor(initialViewportWidth / cardFullWidth));
         const shouldLoop = cardCount > visibleEstimate;
 
         if (shouldLoop) {
-            // Uzluksiz aylanish uchun kartalarni bir marta klonlab, oxiriga qo'shamiz
             originalCards.forEach(card => {
                 const clone = card.cloneNode(true);
                 clone.setAttribute('aria-hidden', 'true');
@@ -946,17 +920,19 @@ document.addEventListener('DOMContentLoaded', function () {
             applyCardWidths();
         }
 
+        let position;
+
         function recalcCardWidth() {
-            cardFullWidth = applyCardWidths() + gap;
+            const newWidth = applyCardWidths();
+            if (newWidth <= 0) return; // hali ko'rinmayapti, keyinroq qayta urinamiz
+            cardFullWidth = newWidth + gap;
             const resetPoint = cardFullWidth * cardCount;
             track.style.transition = 'none';
             track.style.transform = `translateX(-${resetPoint}px)`;
             position = resetPoint;
         }
 
-        // Ikkinchi blok bilan boshlanadi (birinchisi bilan bir xil ko'rinadi),
-        // shunda chapga siljiganda ham darhol "sakrash"siz ishlaydi
-        let position = cardFullWidth * cardCount;
+        position = cardFullWidth * cardCount;
         track.style.transition = 'none';
         track.style.transform = `translateX(-${position}px)`;
 
@@ -973,7 +949,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
 
         function moveBackward() {
-            // Chapdan yangi karta kirib keladi, o'ngdagi ko'rinmayotgani chiqib ketadi
             position -= cardFullWidth;
             track.style.transition = 'transform 0.7s ease';
             track.style.transform = `translateX(-${position}px)`;
@@ -991,9 +966,7 @@ document.addEventListener('DOMContentLoaded', function () {
             stopAuto();
             autoInterval = setInterval(moveBackward, STEP_INTERVAL);
         }
-        function stopAuto() {
-            if (autoInterval) clearInterval(autoInterval);
-        }
+        function stopAuto() { if (autoInterval) clearInterval(autoInterval); }
         function pauseAndResumeLater() {
             stopAuto();
             clearTimeout(resumeTimer);
@@ -1016,7 +989,8 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     // Sahifa birinchi marta "Karta" (grid) ko'rinishida ochilganda ham
-    // kenglikni bir marta aniq qayta hisoblab qo'yamiz
+    // kenglikni bir marta aniq qayta hisoblab qo'yamiz (ba'zi brauzerlarda
+    // DOMContentLoaded paytida layout hali tugallanmagan bo'lishi mumkin).
     requestAnimationFrame(function () {
         carouselRecalcFns.forEach(function (fn) { fn(); });
     });
