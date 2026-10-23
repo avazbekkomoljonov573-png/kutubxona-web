@@ -11,6 +11,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run()
     {
-        // $this->call(UsersTableSeeder::class);
+        // 1. Avval viloyatlarni yaratamiz
+        $this->call(ViloyatSeeder::class);
+
+        // 2. Keyin foydalanuvchilarni (faqat 1 marta!)
+        $this->call(UserSeeder::class);
     }
 }

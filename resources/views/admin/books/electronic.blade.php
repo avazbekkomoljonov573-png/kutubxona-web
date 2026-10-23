@@ -21,12 +21,7 @@
         $ortachaReyting = \App\Kitob::where('turi', 'elektron')->whereNotNull('reyting')->avg('reyting');
     @endphp
 
-    {{-- Tizim xabarlari --}}
-    @if (session('success'))
-        <div class="alert alert-success border-0 shadow-sm mb-4">
-            <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-        </div>
-    @endif
+  
 
     {{-- 1. Statistika panellari --}}
     <div class="row mb-4">
@@ -68,7 +63,7 @@
     {{-- 2. Yangi kitob qo'shish formasi --}}
     <div class="card text-white border-0 shadow-sm mb-4" id="formCard" style="border-radius: 16px; background-color: #111827;">
         <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-center flex-wrap" style="cursor: pointer;" onclick="toggleForm()">
+            <div class="d-flex justify-content-between align-items-center flex-wrap form-header-row" style="cursor: pointer;" onclick="toggleForm()">
                 <h5 class="mb-0">
                     <i class="fas fa-plus-circle text-success mr-2 icon-pulse"></i> Yangi Elektron Kitob Qo'shish
                 </h5>
@@ -154,7 +149,7 @@
                     </div>
                 </div>
 
-                <div class="d-flex justify-content-end gap-2 flex-wrap">
+                <div class="d-flex justify-content-end gap-2 flex-wrap form-actions-row">
                     <button type="button" class="btn btn-secondary rounded-pill px-4 py-2 btn-anim" onclick="toggleForm()">
                         <i class="fas fa-times mr-2"></i> Bekor qilish
                     </button>
@@ -425,7 +420,7 @@
 
     /* ==== Karusel ==== */
     .carousel-wrapper { display: flex; align-items: center; gap: 10px; }
-    .carousel-viewport { flex: 1; overflow: hidden; }
+    .carousel-viewport { flex: 1; overflow: hidden; touch-action: pan-y; }
     .carousel-track { display: flex; gap: 16px; will-change: transform; }
     .carousel-card { flex: 0 0 auto; width: 210px; }
     .carousel-arrow {
@@ -491,7 +486,162 @@
     #tablePagination .page-item.disabled .page-link { background: #16202c; color: #4b5563; pointer-events: none; }
 
     .empty-state { color: #9ca3af; }
+
+    /* =====================================================================
+       ===================  MOBIL (RESPONSIVE) TUZATISHLAR  ================
+       ===================================================================== */
+
+    /* ---- Planshet (<= 991px) ---- */
+    @media (max-width: 991px) {
+        .container.py-4 { padding-left: 12px; padding-right: 12px; }
+        .card-body.p-4 { padding: 1.15rem !important; }
+        .book-cover { height: 150px; }
+    }
+
+    /* ---- Telefon (<= 767px) ---- */
+    @media (max-width: 767px) {
+        .container.py-4 { padding-left: 10px; padding-right: 10px; }
+        .card-body.p-4 { padding: 1rem !important; }
+
+        /* Statistika kartalari — bir-birining ostida, ammo ixcham */
+        .stat-card { padding: 0.85rem !important; }
+        .stat-card .h4 { font-size: 1.25rem; }
+
+        /* Forma sarlavha qatori: nom va Ochish tugmasi — telefonlar uchun */
+        .form-header-row { align-items: flex-start !important; }
+        .form-header-row h5 { font-size: 1rem; line-height: 1.35; margin-bottom: 14px; flex: 1 1 100%; }
+        #toggleForm {
+            width: auto;
+            align-self: flex-start;
+            justify-content: center;
+            display: flex;
+            align-items: center;
+            margin-top: 4px;
+            font-size: 12px;
+            padding: 6px 14px;
+        }
+
+        /* Forma pastidagi tugmalar — teng kenglikda, bitta qatorda, matni bukilmaydi */
+        .form-actions-row { justify-content: stretch !important; gap: 8px !important; }
+        .form-actions-row .btn {
+            flex: 1 1 0;
+            justify-content: center;
+            display: flex;
+            align-items: center;
+            white-space: nowrap;
+            font-size: 13.5px;
+            padding: 10px 8px;
+        }
+        .form-actions-row .btn i { margin-right: 6px !important; }
+
+        /* Sarlavha va tavsif bloki */
+        h3.font-weight-bold { font-size: 1.25rem; }
+
+        /* Toolbar: ko'rinish almashtirish + Excel + Yangi kitob tugmalari */
+        .toolbar-actions {
+            width: 100%;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .toolbar-actions .view-toggle {
+            align-self: flex-start;
+            margin-bottom: 2px;
+        }
+        .toolbar-actions > a.btn-anim,
+        .toolbar-actions > button.btn-anim {
+            width: 100%;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Qidiruv formasi tugmalari */
+        form[method="GET"] .col-md-3.d-flex { margin-top: 4px; }
+
+        /* Karusel: telefonda 1 ta karta to'liq eniga chiqadi, o'q tugmalari yashiriladi */
+        .carousel-arrow { display: none !important; }
+        .carousel-wrapper { gap: 0; }
+        .book-cover { height: 210px; }
+        .book-title { font-size: 15px; }
+        .book-author { font-size: 13px; }
+
+        /* ==== Jadval — telefonda gorizontal skrollsiz, karta ko'rinishida to'liq ko'rsatiladi ==== */
+        #tableView { overflow: visible; }
+        #tableView table {
+            display: block;
+            border: none;
+            background: transparent;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        #tableView thead { display: none; }
+        #tableView tbody { display: block; }
+        #tableView tr.table-data-row {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            grid-template-areas:
+                "thumb idrow"
+                "thumb title"
+                "thumb author"
+                "rating rating"
+                "desc desc"
+                "time status"
+                "actions actions";
+            gap: 5px 12px;
+            background: #1e293b;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        #tableView td {
+            display: block;
+            border: none !important;
+            padding: 0 !important;
+            text-align: left !important;
+            white-space: normal;
+        }
+        #tableView td:nth-child(1) { grid-area: idrow; color: #6b7280; font-size: 11px; align-self: start; }
+        #tableView td:nth-child(2) { grid-area: thumb; display: flex; align-items: flex-start; justify-content: center; }
+        #tableView td:nth-child(2) .table-thumb { width: 62px; height: 62px; }
+        #tableView td:nth-child(3) { grid-area: title; font-size: 14.5px; }
+        #tableView td:nth-child(4) { grid-area: author; font-size: 12.5px; }
+        #tableView td:nth-child(5) { grid-area: rating; margin-top: 4px; }
+        #tableView td:nth-child(6) { grid-area: desc; font-size: 12px; margin-top: 4px; }
+        #tableView td:nth-child(7) { grid-area: time; font-size: 11.5px; }
+        #tableView td:nth-child(8) { grid-area: status; text-align: right !important; }
+        #tableView td:nth-child(9) { grid-area: actions; margin-top: 8px; }
+        #tableView td:nth-child(9) a,
+        #tableView td:nth-child(9) button {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        .table-footer-bar { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* ---- Kichik telefon (<= 480px) ---- */
+    @media (max-width: 480px) {
+        .stat-card .h4 { font-size: 1.1rem; }
+        .stat-card .small { font-size: 11.5px; }
+        h3.font-weight-bold { font-size: 1.1rem; }
+        p.text-muted.small { font-size: 12px; }
+
+        .book-cover { height: 160px; }
+        .book-info { padding: 10px; }
+        .book-title { font-size: 13.5px; }
+        .book-desc { display: none; }
+
+        .btn-read-pill { padding: 5px 10px; font-size: 11.5px; }
+        .badge-status { font-size: 10px; padding: 3px 8px; }
+
+        .file-drop { padding: 14px; }
+        .file-drop-content { font-size: 12px; }
+    }
 </style>
+
 
 <script>
 function toggleForm() {
@@ -543,7 +693,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ---- Grid / Jadval ko'rinishini almashtirish (tanlov saqlanadi, qidiruvdan keyin ham yo'qolmaydi) ----
+    // ---- Grid / Jadval ko'rinishini almashtirish ----
     const gridBtn = document.getElementById('gridViewBtn');
     const tableBtn = document.getElementById('tableViewBtn');
     const gridView = document.getElementById('gridView');
@@ -567,7 +717,6 @@ document.addEventListener('DOMContentLoaded', function () {
     if (gridBtn) gridBtn.addEventListener('click', activateGridView);
     if (tableBtn) tableBtn.addEventListener('click', activateTableView);
 
-    // Sahifa yuklanganda (shu jumladan qidiruvdan keyin) oxirgi tanlangan ko'rinishni tiklaymiz
     if (localStorage.getItem(VIEW_STORAGE_KEY) === 'table') {
         activateTableView();
     }
@@ -627,28 +776,49 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (totalRows > 0) renderTablePage(1);
 
-    // ---- Karusel (har bir qator mustaqil, 30 soniyada bitta qadam) ----
-    const STEP_INTERVAL = 30000; // 30 soniya
+    // =====================================================================
+    // ====================  CHEKSIZ (INFINITE) CAROUSEL  =================
+    // =====================================================================
+    // Har bir .carousel-wrapper mustaqil karusel sifatida ishlaydi.
+    // Texnika: original kartalar blokining OLDIGA va ORQASIGA bittadan
+    // to'liq nusxa (clone) qo'shiladi: [CLONE-START][ORIGINAL][CLONE-END]
+    // Har doim "ORIGINAL" blok ko'rsatiladi. Chekka (clone) blokka
+    // yetib borilganda, animatsiya tugagach, foydalanuvchi sezmagan holda
+    // (transition: none) original blokning ekvivalent joyiga sakraladi.
+    // Shu tufayli oldinga ham, orqaga ham tugab qolmasdan aylanaveradi.
+    // Auto-slide oralig'i: telefonda 15 soniya, kattaroq ekranlarda 30 soniya
+    const getStepInterval = () => (window.innerWidth <= 767 ? 15000 : 30000);
 
     document.querySelectorAll('.carousel-wrapper').forEach(function (wrapper) {
+        const viewport = wrapper.querySelector('.carousel-viewport');
         const track = wrapper.querySelector('.carousel-track');
         const prevBtn = wrapper.querySelector('.carousel-arrow-left');
         const nextBtn = wrapper.querySelector('.carousel-arrow-right');
-        if (!track) return;
+        if (!track || !viewport) return;
 
-        const originalCards = Array.from(track.children);
         const gap = 16;
+        // Faqat HAQIQIY (server tomonidan chiqarilgan) kartalarni saqlab olamiz
+        const originalCards = Array.from(track.children);
+        const cardCount = originalCards.length;
+        if (cardCount === 0) return;
 
-        function getVisibleCount() {
+        // Ekranga qarab bir vaqtda nechta karta ko'rinishi kerakligini aniqlaydi
+        const getVisibleCount = () => {
             const w = window.innerWidth;
-            if (w <= 480) return 1;
-            if (w <= 767) return 2;
-            if (w <= 991) return 3;
-            return 4; // aynan 4 ta karta ko'rinishi kerak
-        }
+            if (w <= 767) return 1;   // Telefon — 1 ta karta to'liq eniga
+            if (w <= 991) return 2;   // Planshet
+            return 4;                 // Desktop — aynan 4 ta
+        };
 
+        let shouldLoop = false;   // Kartalar soni ko'rinadigan sondan ko'p bo'lsagina true
+        let cardWidth = 0;        // Bitta karta eni + gap (pixelda)
+        let currentIndex = 0;     // Trackda hozir chapdan ko'rinayotgan kartaning indeksi
+        let isAnimating = false;  // Animatsiya davomida qayta bosishning oldini oladi
+        let autoInterval = null;
+        let resumeTimer = null;
+
+        // ---- Har bir kartaga ekran o'lchamiga mos eni beradi (5-karta yarim chiqmasligi uchun) ----
         function applyCardWidths() {
-            const viewport = wrapper.querySelector('.carousel-viewport');
             const visibleCount = getVisibleCount();
             const viewportWidth = viewport.clientWidth;
             const width = (viewportWidth - (visibleCount - 1) * gap) / visibleCount;
@@ -658,85 +828,161 @@ document.addEventListener('DOMContentLoaded', function () {
             return width;
         }
 
-        const cardCount = originalCards.length;
-        let cardFullWidth = applyCardWidths() + gap;
-        const visibleEstimate = Math.max(1, Math.floor(wrapper.querySelector('.carousel-viewport').offsetWidth / cardFullWidth));
-        const shouldLoop = cardCount > visibleEstimate;
+        // ---- Eski clonelarni tozalab, original blokning old va orqasiga yangi clone qo'shadi ----
+        function setupClones() {
+            track.querySelectorAll('.carousel-card[data-clone="true"]').forEach(el => el.remove());
+            if (!shouldLoop) return;
 
-        if (shouldLoop) {
-            // Uzluksiz aylanish uchun kartalarni bir marta klonlab, oxiriga qo'shamiz
+            // ORQASIGA clone (oldinga — forward — aylanish uchun)
+            const endFrag = document.createDocumentFragment();
             originalCards.forEach(card => {
                 const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
                 clone.setAttribute('aria-hidden', 'true');
-                track.appendChild(clone);
+                endFrag.appendChild(clone);
             });
-            applyCardWidths();
+            track.appendChild(endFrag);
+
+            // OLDIGA clone (orqaga — backward — aylanish uchun), tartib originaldagidek saqlanadi
+            const startFrag = document.createDocumentFragment();
+            originalCards.forEach(card => {
+                const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
+                clone.setAttribute('aria-hidden', 'true');
+                startFrag.appendChild(clone);
+            });
+            track.insertBefore(startFrag, track.firstChild);
         }
 
-        function recalcCardWidth() {
-            cardFullWidth = applyCardWidths() + gap;
-            const resetPoint = cardFullWidth * cardCount;
+        // ---- Animatsiyasiz (darhol) joylashtirish — sakrashni yashirish uchun ----
+        function setPositionInstant(index) {
             track.style.transition = 'none';
-            track.style.transform = `translateX(-${resetPoint}px)`;
-            position = resetPoint;
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+            track.offsetHeight; // Majburiy reflow — transition:none darhol qo'llanilishini kafolatlaydi
         }
 
-        // Ikkinchi blok bilan boshlanadi (birinchisi bilan bir xil ko'rinadi),
-        // shunda chapga siljiganda ham darhol "sakrash"siz ishlaydi
-        let position = cardFullWidth * cardCount;
-        track.style.transition = 'none';
-        track.style.transform = `translateX(-${position}px)`;
+        // ---- Animatsiya bilan joylashtirish ----
+        function setPositionAnimated(index) {
+            track.style.transition = 'transform 0.7s ease';
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+        }
 
-        let autoInterval = null;
-        let resumeTimer = null;
+        // ---- Carouselni (qayta) ishga tushirish: resize va boshlang'ich yuklanishda chaqiriladi ----
+        function reinit() {
+            const wasLooping = shouldLoop;
+            shouldLoop = cardCount > getVisibleCount();
 
+            setupClones();
+            cardWidth = applyCardWidths() + gap;
+            // Cheksiz aylanish bo'lsa har doim ORIGINAL blokdan boshlaymiz (clone-start dan keyin)
+            currentIndex = shouldLoop ? cardCount : 0;
+            setPositionInstant(currentIndex);
+
+            // Aylanishga hojat bo'lmasa (kartalar kam), o'q tugmalarini yashiramiz
+            if (prevBtn) prevBtn.style.display = shouldLoop ? '' : 'none';
+            if (nextBtn) nextBtn.style.display = shouldLoop ? '' : 'none';
+
+            // Har bir qayta ishga tushirishda (resize dan keyin ham) to'g'ri tezlik bilan qayta boshlaymiz
+            stopAuto();
+            if (shouldLoop) startAuto();
+        }
+
+        // ---- Bitta kartaga oldinga siljitish ----
         function moveForward() {
-            position += cardFullWidth;
-            track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex++;
+            setPositionAnimated(currentIndex);
         }
 
+        // ---- Bitta kartaga orqaga siljitish ----
         function moveBackward() {
-            // Chapdan yangi karta kirib keladi, o'ngdagi ko'rinmayotgani chiqib ketadi
-            position -= cardFullWidth;
-            track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
-            if (position <= 0) {
-                setTimeout(() => {
-                    track.style.transition = 'none';
-                    position += cardFullWidth * cardCount;
-                    track.style.transform = `translateX(-${position}px)`;
-                }, 720);
-            }
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex--;
+            setPositionAnimated(currentIndex);
         }
 
+        // ---- Animatsiya tugagach: chekka (clone) blokka yetib kelgan bo'lsak, sezilmas holda original blokka qaytaramiz ----
+        track.addEventListener('transitionend', function (e) {
+            if (e.target !== track) return;
+            isAnimating = false;
+            if (!shouldLoop) return;
+
+            if (currentIndex >= cardCount * 2) {
+                // Oxiridagi clone blokka kirdik -> boshidagi original ekvivalent pozitsiyaga sakraymiz
+                currentIndex -= cardCount;
+                setPositionInstant(currentIndex);
+            } else if (currentIndex < cardCount) {
+                // Boshidagi clone blokka kirdik -> oxiridagi original ekvivalent pozitsiyaga sakraymiz
+                currentIndex += cardCount;
+                setPositionInstant(currentIndex);
+            }
+        });
+
+        // ---- Auto-slide boshqaruvi ----
         function startAuto() {
             if (!shouldLoop) return;
             stopAuto();
-            autoInterval = setInterval(moveBackward, STEP_INTERVAL);
+            autoInterval = setInterval(moveForward, getStepInterval());
         }
         function stopAuto() {
             if (autoInterval) clearInterval(autoInterval);
+            autoInterval = null;
         }
         function pauseAndResumeLater() {
             stopAuto();
             clearTimeout(resumeTimer);
-            resumeTimer = setTimeout(startAuto, STEP_INTERVAL);
+            resumeTimer = setTimeout(startAuto, getStepInterval());
         }
 
         if (prevBtn) prevBtn.addEventListener('click', () => { moveBackward(); pauseAndResumeLater(); });
         if (nextBtn) nextBtn.addEventListener('click', () => { moveForward(); pauseAndResumeLater(); });
 
+        // ---- Barmoq bilan suring (touch swipe) — telefon uchun, o'q tugmalari yo'q bo'lganda ham ishlaydi ----
+        let touchStartX = 0;
+        let touchCurrentX = 0;
+        let isTouching = false;
+
+        viewport.addEventListener('touchstart', function (e) {
+            if (!shouldLoop) return;
+            isTouching = true;
+            touchStartX = e.touches[0].clientX;
+            touchCurrentX = touchStartX;
+            stopAuto();
+        }, { passive: true });
+
+        viewport.addEventListener('touchmove', function (e) {
+            if (!isTouching) return;
+            touchCurrentX = e.touches[0].clientX;
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', function () {
+            if (!isTouching) return;
+            isTouching = false;
+            const diff = touchCurrentX - touchStartX;
+            const SWIPE_THRESHOLD = 40;
+            if (diff <= -SWIPE_THRESHOLD) {
+                moveForward();
+            } else if (diff >= SWIPE_THRESHOLD) {
+                moveBackward();
+            }
+            pauseAndResumeLater();
+        });
+
+        // Hover qilganda avto-slide to'xtaydi, chiqqanda davom etadi
         wrapper.addEventListener('mouseenter', stopAuto);
         wrapper.addEventListener('mouseleave', startAuto);
 
+        // ---- Resize bo'lganda hammasi qayta hisoblanadi, carousel buzilmaydi ----
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(recalcCardWidth, 200);
+            resizeTimer = setTimeout(reinit, 200);
         });
 
-        startAuto();
+        // ---- Boshlang'ich ishga tushirish ----
+        reinit();
     });
 
     @if($errors->any())

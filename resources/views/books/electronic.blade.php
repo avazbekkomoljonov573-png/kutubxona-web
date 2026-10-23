@@ -276,7 +276,7 @@
 
     /* ==== Karusel ==== */
     .carousel-wrapper { display: flex; align-items: center; gap: 10px; }
-    .carousel-viewport { flex: 1; overflow: hidden; }
+    .carousel-viewport { flex: 1; overflow: hidden; touch-action: pan-y; }
     .carousel-track { display: flex; gap: 16px; will-change: transform; }
     .carousel-card { flex: 0 0 auto; width: 210px; }
     .carousel-arrow {
@@ -342,6 +342,120 @@
     #tablePagination .page-item.disabled .page-link { background: #16202c; color: #4b5563; pointer-events: none; }
 
     .empty-state { color: #9ca3af; }
+
+    /* =====================================================================
+       ===================  MOBIL (RESPONSIVE) TUZATISHLAR  ================
+       ===================================================================== */
+
+    /* ---- Planshet (<= 991px) ---- */
+    @media (max-width: 991px) {
+        .container.py-4 { padding-left: 12px; padding-right: 12px; }
+        .card-body.p-4 { padding: 1.15rem !important; }
+        .book-cover { height: 150px; }
+    }
+
+    /* ---- Telefon (<= 767px) ---- */
+    @media (max-width: 767px) {
+        .container.py-4 { padding-left: 10px; padding-right: 10px; }
+        .card-body.p-4 { padding: 1rem !important; }
+
+        .stat-card { padding: 0.85rem !important; }
+        .stat-card .h4 { font-size: 1.25rem; }
+
+        h3.font-weight-bold { font-size: 1.25rem; }
+
+        .toolbar-actions {
+            width: 100%;
+            justify-content: flex-start;
+        }
+        .toolbar-actions .view-toggle { align-self: flex-start; }
+
+        form[method="GET"] .col-md-3.d-flex { margin-top: 4px; }
+
+        /* Karusel: telefonda 1 ta karta TO'LIQ eniga chiqadi, o'q tugmalari yashiriladi */
+        .carousel-arrow { display: none !important; }
+        .carousel-wrapper { gap: 0; }
+        .carousel-viewport { width: 100%; }
+        .carousel-track { width: 100%; }
+        .carousel-card {
+            width: 100% !important;
+            flex: 0 0 100% !important;
+            max-width: 100% !important;
+        }
+        .book-cover { height: 210px; }
+        .book-title { font-size: 15px; }
+        .book-author { font-size: 13px; }
+
+        /* ==== Jadval — telefonda gorizontal skrollsiz, karta ko'rinishida to'liq ko'rsatiladi ==== */
+        #tableView { overflow: visible; }
+        #tableView table {
+            display: block;
+            border: none;
+            background: transparent;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        #tableView thead { display: none; }
+        #tableView tbody { display: block; }
+        #tableView tr.table-data-row {
+            display: grid;
+            grid-template-columns: 72px 1fr;
+            grid-template-areas:
+                "thumb idrow"
+                "thumb title"
+                "thumb author"
+                "rating rating"
+                "desc desc"
+                "time status"
+                "actions actions";
+            gap: 5px 12px;
+            background: #1e293b;
+            border-radius: 14px;
+            padding: 14px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(255,255,255,0.06);
+        }
+        #tableView td {
+            display: block;
+            border: none !important;
+            padding: 0 !important;
+            text-align: left !important;
+            white-space: normal;
+        }
+        #tableView td:nth-child(1) { grid-area: idrow; color: #6b7280; font-size: 11px; align-self: start; }
+        #tableView td:nth-child(2) { grid-area: thumb; display: flex; align-items: flex-start; justify-content: center; }
+        #tableView td:nth-child(2) .table-thumb { width: 62px; height: 62px; }
+        #tableView td:nth-child(3) { grid-area: title; font-size: 14.5px; }
+        #tableView td:nth-child(4) { grid-area: author; font-size: 12.5px; }
+        #tableView td:nth-child(5) { grid-area: rating; margin-top: 4px; }
+        #tableView td:nth-child(6) { grid-area: desc; font-size: 12px; margin-top: 4px; }
+        #tableView td:nth-child(7) { grid-area: time; font-size: 11.5px; }
+        #tableView td:nth-child(8) { grid-area: status; text-align: right !important; }
+        #tableView td:nth-child(9) { grid-area: actions; margin-top: 8px; }
+        #tableView td:nth-child(9) a,
+        #tableView td:nth-child(9) button {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+        .table-footer-bar { flex-direction: column; align-items: flex-start; }
+    }
+
+    /* ---- Kichik telefon (<= 480px) ---- */
+    @media (max-width: 480px) {
+        .stat-card .h4 { font-size: 1.1rem; }
+        .stat-card .small { font-size: 11.5px; }
+        h3.font-weight-bold { font-size: 1.1rem; }
+        p.text-muted.small { font-size: 12px; }
+
+        .book-cover { height: 160px; }
+        .book-info { padding: 10px; }
+        .book-title { font-size: 13.5px; }
+        .book-desc { display: none; }
+
+        .btn-read-pill { padding: 5px 10px; font-size: 11.5px; }
+        .badge-status { font-size: 10px; padding: 3px 8px; }
+    }
 </style>
 
 <script>
@@ -427,8 +541,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (totalRows > 0) renderTablePage(1);
 
-    // ---- Karusel (har bir qator mustaqil, 30 soniyada bitta qadam) ----
-    const STEP_INTERVAL = 30000;
+    // ---- Karusel (har bir qator mustaqil) ----
+    // Auto-slide oralig'i: telefonda 15 soniya, kattaroq ekranlarda 30 soniya
+    const getStepInterval = () => (window.innerWidth <= 767 ? 15000 : 30000);
 
     document.querySelectorAll('.carousel-wrapper').forEach(function (wrapper) {
         const track = wrapper.querySelector('.carousel-track');
@@ -441,15 +556,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
         function getVisibleCount() {
             const w = window.innerWidth;
-            if (w <= 480) return 1;
-            if (w <= 767) return 2;
-            if (w <= 991) return 3;
-            return 4;
+            if (w <= 767) return 1;   // Telefon — 1 ta karta to'liq eniga
+            if (w <= 991) return 2;   // Planshet
+            return 4;                 // Desktop
         }
 
         function applyCardWidths() {
             const viewport = wrapper.querySelector('.carousel-viewport');
             const visibleCount = getVisibleCount();
+
+            // Mobilda (1 ta karta) — CSS o'zi "width:100% !important" bilan boshqaradi.
+            // JS bu holatda inline width bermaydi, aks holda sahifa hali to'liq
+            // yuklanmagan paytda hisoblangan noto'g'ri (juda kichik) qiymat
+            // kartalarni ingichka chiziqqa aylantirib qo'yishi mumkin edi.
+            if (visibleCount === 1) {
+                track.querySelectorAll('.carousel-card').forEach(card => { card.style.width = ''; });
+                return (viewport.clientWidth || wrapper.offsetWidth || window.innerWidth);
+            }
+
             const viewportWidth = viewport.clientWidth;
             const width = (viewportWidth - (visibleCount - 1) * gap) / visibleCount;
             track.querySelectorAll('.carousel-card').forEach(card => { card.style.width = width + 'px'; });
@@ -507,17 +631,51 @@ document.addEventListener('DOMContentLoaded', function () {
         function startAuto() {
             if (!shouldLoop) return;
             stopAuto();
-            autoInterval = setInterval(moveBackward, STEP_INTERVAL);
+            autoInterval = setInterval(moveBackward, getStepInterval());
         }
         function stopAuto() { if (autoInterval) clearInterval(autoInterval); }
         function pauseAndResumeLater() {
             stopAuto();
             clearTimeout(resumeTimer);
-            resumeTimer = setTimeout(startAuto, STEP_INTERVAL);
+            resumeTimer = setTimeout(startAuto, getStepInterval());
         }
 
         if (prevBtn) prevBtn.addEventListener('click', () => { moveBackward(); pauseAndResumeLater(); });
         if (nextBtn) nextBtn.addEventListener('click', () => { moveForward(); pauseAndResumeLater(); });
+
+        // ---- Barmoq bilan suring (touch swipe) — telefon uchun, o'q tugmalari yo'q bo'lganda ham ishlaydi ----
+        const viewportEl = wrapper.querySelector('.carousel-viewport');
+        let touchStartX = 0;
+        let touchCurrentX = 0;
+        let isTouching = false;
+
+        if (viewportEl) {
+            viewportEl.addEventListener('touchstart', function (e) {
+                if (!shouldLoop) return;
+                isTouching = true;
+                touchStartX = e.touches[0].clientX;
+                touchCurrentX = touchStartX;
+                stopAuto();
+            }, { passive: true });
+
+            viewportEl.addEventListener('touchmove', function (e) {
+                if (!isTouching) return;
+                touchCurrentX = e.touches[0].clientX;
+            }, { passive: true });
+
+            viewportEl.addEventListener('touchend', function () {
+                if (!isTouching) return;
+                isTouching = false;
+                const diff = touchCurrentX - touchStartX;
+                const SWIPE_THRESHOLD = 40;
+                if (diff <= -SWIPE_THRESHOLD) {
+                    moveForward();
+                } else if (diff >= SWIPE_THRESHOLD) {
+                    moveBackward();
+                }
+                pauseAndResumeLater();
+            });
+        }
 
         wrapper.addEventListener('mouseenter', stopAuto);
         wrapper.addEventListener('mouseleave', startAuto);
@@ -525,7 +683,12 @@ document.addEventListener('DOMContentLoaded', function () {
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(recalcCardWidth, 200);
+            resizeTimer = setTimeout(() => {
+                recalcCardWidth();
+                // Ekran o'lchami o'zgarganda (masalan, aylantirilganda) tezlikni ham yangilaymiz
+                stopAuto();
+                startAuto();
+            }, 200);
         });
 
         startAuto();

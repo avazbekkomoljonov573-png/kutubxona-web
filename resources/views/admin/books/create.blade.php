@@ -3,14 +3,14 @@
 @section('content')
 <div class="container py-4">
     {{-- Sarlavha --}}
-    <div class="d-flex justify-content-between align-items-center mb-4 header-animate">
+    <div class="d-flex justify-content-between align-items-center mb-4 header-animate flex-wrap header-row">
         <div>
             <h3 class="text-white font-weight-bold mb-1">
                 <i class="fas fa-plus-circle text-primary mr-2 icon-spin-hover"></i> Yangi Kitob Qo'shish
             </h3>
             <p class="text-muted small mb-0">Raqamli kutubxonaga yangi kitob qo'shish formasini to'ldiring</p>
         </div>
-        <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary rounded-pill px-4 py-2 btn-anim">
+        <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary rounded-pill px-4 py-2 btn-anim back-btn">
             <i class="fas fa-arrow-left mr-2 icon-arrow"></i> Orqaga
         </a>
     </div>
@@ -23,7 +23,7 @@
 
                 <div class="row">
                     {{-- Kitob nomi --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.05s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.05s">
                         <label for="nomi" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-book mr-1 field-icon"></i> Kitob Nomi <span class="text-danger">*</span>
                         </label>
@@ -36,7 +36,7 @@
                     </div>
 
                     {{-- Muallif --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.1s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.1s">
                         <label for="muallif" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-user-edit mr-1 field-icon"></i> Muallif <span class="text-danger">*</span>
                         </label>
@@ -51,7 +51,7 @@
 
                 <div class="row">
                     {{-- Kitob Turi --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.15s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.15s">
                         <label for="turi" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-layer-group mr-1 field-icon"></i> Kitob Turi <span class="text-danger">*</span>
                         </label>
@@ -74,7 +74,7 @@
                     </div>
 
                     {{-- Umumiy Nusxa --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.2s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.2s">
                         <label for="umumiy_nusxa" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-copy mr-1 field-icon"></i> Umumiy Nusxa Soni <span class="text-danger">*</span>
                         </label>
@@ -89,7 +89,7 @@
 
                 <div class="row">
                     {{-- Boshlang'ich Nusxa --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.25s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.25s">
                         <label for="bosh_nusxa" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-boxes mr-1 field-icon"></i> Mavjud Nusxalar Soni <span class="text-danger">*</span>
                         </label>
@@ -103,7 +103,7 @@
                     </div>
 
                     {{-- Kitob Rasmi --}}
-                    <div class="col-md-6 mb-4 field-animate" style="--delay: 0.3s">
+                    <div class="col-12 col-md-6 mb-4 field-animate" style="--delay: 0.3s">
                         <label for="rasm" class="form-label text-uppercase font-weight-bold small text-muted">
                             <i class="fas fa-image mr-1 field-icon"></i> Kitob Rasmi
                         </label>
@@ -135,7 +135,7 @@
                 </div>
 
                 {{-- Tugmalar --}}
-                <div class="d-flex justify-content-between field-animate" style="--delay: 0.4s">
+                <div class="d-flex justify-content-between field-animate form-btn-row" style="--delay: 0.4s">
                     <a href="{{ route('admin.dashboard') }}" class="btn btn-secondary rounded-pill px-4 py-2 btn-anim">
                         <i class="fas fa-times mr-2 icon-rotate-hover"></i> Bekor qilish
                     </a>
@@ -349,6 +349,24 @@
 
     #preview img:hover {
         transform: scale(1.05);
+    }
+
+    /* ================================================================
+       MOBIL (TELEFON) UCHUN RESPONSIV KO'RINISH
+       ================================================================ */
+    @media (max-width: 767.98px) {
+        .container.py-4 { padding-left: 12px; padding-right: 12px; }
+
+        .header-row { flex-direction: column; align-items: flex-start !important; gap: 12px; }
+        .header-row h3 { font-size: 18px; }
+        .back-btn { width: 100%; text-align: center; }
+
+        .card-body.p-4 { padding: 16px !important; }
+
+        .form-btn-row { flex-direction: column-reverse; gap: 10px; }
+        .form-btn-row a, .form-btn-row button { width: 100%; text-align: center; }
+
+        #preview { max-width: 100%; }
     }
 </style>
 

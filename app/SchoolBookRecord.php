@@ -10,10 +10,12 @@ class SchoolBookRecord extends Model
 
     protected $fillable = [
         'sinf',
+        'sinf_harfi',
         'ism_familiya',
         'kitoblar_soni',
         'berilgan_sana',
         'qabul_sana',
         'izoh',
+        'batch_key',
     ];
 }

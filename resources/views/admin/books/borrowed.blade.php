@@ -4,34 +4,31 @@
 <div class="container py-4">
 
     @php
-        $books = \App\Kitob::where('sotuvda', false)
-            ->when(request('a_search'), function ($q, $search) {
-                $q->where(function ($qq) use ($search) {
-                    $qq->where('nomi', 'like', "%{$search}%")
-                       ->orWhere('muallif', 'like', "%{$search}%");
-                });
-            })
-            ->when(request('a_sana'), function ($q, $sana) {
-                $q->whereDate('berilgan_sana', $sana);
-            })
-            ->latest('berilgan_sana')
-            ->paginate(50);
+   $books = \App\Kitob::where('sotuvda', false)
+    ->whereIn('turi', ['darslik', 'badiiy'])
+    ->when(request('a_search'), function ($q, $search) {
+        $q->where(function ($qq) use ($search) {
+            $qq->where('nomi', 'like', "%{$search}%")
+               ->orWhere('muallif', 'like', "%{$search}%");
+        });
+    })
+    ->when(request('a_sana'), function ($q, $sana) {
+        $q->whereDate('created_at', $sana);
+    })
+    ->orderByDesc('berilgan_sana')
+    ->orderByDesc('id')
+    ->paginate(50);
 
-        $jamiArinda = \App\Kitob::where('sotuvda', false)->count();
-        $jamiMuallif = \App\Kitob::where('sotuvda', false)->distinct('muallif')->count('muallif');
-        $bugunBerilgan = \App\Kitob::where('sotuvda', false)->whereDate('berilgan_sana', today())->count();
+$jamiArinda = \App\Kitob::where('sotuvda', false)->whereIn('turi', ['darslik', 'badiiy'])->count();
+$jamiMuallif = \App\Kitob::where('sotuvda', false)->whereIn('turi', ['darslik', 'badiiy'])->distinct('muallif')->count('muallif');
+$bugunBerilgan = \App\Kitob::where('sotuvda', false)->whereIn('turi', ['darslik', 'badiiy'])->whereDate('created_at', today())->count();
     @endphp
 
-    {{-- Tizim xabarlari --}}
-    @if (session('success'))
-        <div class="alert alert-success border-0 shadow-sm mb-4">
-            <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-        </div>
-    @endif
+
 
     {{-- 1. Statistika panellari --}}
     <div class="row mb-4">
-        <div class="col-md-4 mb-3">
+        <div class="col-12 col-md-4 mb-3">
             <div class="p-3 rounded border-0 shadow-sm stat-card" style="background: #1e293b; color: #fff;">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -42,7 +39,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-12 col-md-4 mb-3">
             <div class="p-3 rounded border-0 shadow-sm stat-card" style="background: #1e293b; color: #fff;">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -53,7 +50,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-4 mb-3">
+        <div class="col-12 col-md-4 mb-3">
             <div class="p-3 rounded border-0 shadow-sm stat-card" style="background: #1e293b; color: #fff;">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -107,12 +104,13 @@
                         <label class="text-muted small text-uppercase font-weight-bold">
                             <i class="fas fa-layer-group mr-1"></i> Kitob Turi <span class="text-danger">*</span>
                         </label>
-                        <select class="form-control bg-dark text-white border-secondary input-anim @error('turi') is-invalid @enderror" name="turi" required>
-                            <option value="" disabled {{ old('turi') ? '' : 'selected' }}>Turini tanlang</option>
-                            <option value="darslik" {{ old('turi') == 'darslik' ? 'selected' : '' }}>Maktab darsliklari</option>
-                            <option value="badiiy" {{ old('turi') == 'badiiy' ? 'selected' : '' }}>Badiiy kitoblar</option>
-                            <option value="elektron" {{ old('turi') == 'elektron' ? 'selected' : '' }}>Elektron kitoblar</option>
-                        </select>
+                     <select class="form-control bg-dark text-white border-secondary input-anim @error('turi') is-invalid @enderror" name="turi" required>
+    <option value="badiiy" selected>Badiiy kitoblar</option>
+</select>
+<p class="small text-muted mb-0 mt-1">
+    <i class="fas fa-info-circle mr-1"></i> Maktab darsliklari bu yerdan emas, "Maktab Darsliklari" bo'limidan qo'shiladi.
+</p>
+                        
                         @error('turi')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
                     <div class="col-md-4 mb-3">
@@ -134,7 +132,18 @@
                 </div>
 
                 <div class="row">
-                    <div class="col-md-6 mb-3">
+                    <div class="col-md-4 mb-3">
+                        <label class="text-muted small text-uppercase font-weight-bold d-block">
+                            <i class="fas fa-star mr-1"></i> Reyting
+                        </label>
+                        <div class="star-picker" id="starPicker">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <i class="fa-star star-choice {{ old('reyting', 5) >= $i ? 'fas' : 'far' }}" data-value="{{ $i }}"></i>
+                            @endfor
+                        </div>
+                        <input type="hidden" name="reyting" id="reytingInput" value="{{ old('reyting', 5) }}">
+                    </div>
+                    <div class="col-md-8 mb-3">
                         <label class="text-muted small text-uppercase font-weight-bold">
                             <i class="fas fa-image mr-1"></i> Kitob Muqovasi (rasm)
                         </label>
@@ -147,7 +156,10 @@
                         </div>
                         @error('rasm')<div class="invalid-feedback d-block">{{ $message }}</div>@enderror
                     </div>
-                    <div class="col-md-6 mb-3">
+                </div>
+
+                <div class="row">
+                    <div class="col-md-12 mb-3">
                         <label class="text-muted small text-uppercase font-weight-bold">
                             <i class="fas fa-comment-alt mr-1"></i> Izoh / Sharhlar
                         </label>
@@ -176,7 +188,7 @@
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center border-bottom pb-3 mb-4" style="border-color: rgba(255,255,255,0.08) !important;">
                 <div class="mb-3 mb-md-0">
                     <h3 class="mb-1 font-weight-bold text-white">
-                        <i class="fas fa-hand-holding text-primary mr-2 icon-pulse"></i> Arindagi Kitoblar
+                        <i class="fas fa-hand-holding text-primary mr-2 icon-pulse"></i> Arenda Kitoblar
                     </h3>
                     <p class="text-muted small mb-0">Hozirda arinda (foydalanishga berilgan) bo'lgan kitoblar ro'yxati</p>
                 </div>
@@ -186,19 +198,19 @@
                         <button type="button" class="view-btn" id="tableViewBtn" title="Jadval ko'rinishi"><i class="fas fa-list"></i></button>
                     </div>
                     <span class="toolbar-divider"></span>
-                    <a href="{{ route('admin.books.export', array_merge(request()->query(), ['sotuvda' => 0])) }}" class="btn btn-outline-success rounded-pill px-4 py-2 btn-anim">
+                    <a href="{{ route('admin.books.export', array_merge(request()->query(), ['sotuvda' => 0])) }}" class="btn btn-outline-success rounded-pill px-4 py-2 btn-anim toolbar-btn">
                         <i class="fas fa-file-excel mr-2 icon-bounce-small"></i> Excel yuklash
                     </a>
-                    <button type="button" class="btn btn-primary rounded-pill px-4 py-2 btn-anim btn-add-new" onclick="toggleForm()">
+                    <button type="button" class="btn btn-primary rounded-pill px-4 py-2 btn-anim btn-add-new toolbar-btn" onclick="toggleForm()">
                         <i class="fas fa-plus mr-2 icon-rotate-hover"></i> Yangi Kitob
                     </button>
                 </div>
             </div>
 
             {{-- Qidiruv va filtrlar --}}
-            <form method="GET" class="mb-4 p-3 rounded shadow-sm" style="background: #1e293b;">
+            <form method="GET" class="mb-4 p-3 rounded shadow-sm search-filter-form" style="background: #1e293b;">
                 <div class="row align-items-end">
-                    <div class="col-md-6 mb-2 mb-md-0">
+                    <div class="col-12 col-md-6 mb-2 mb-md-0">
                         <label class="text-muted small text-uppercase font-weight-bold">Qidiruv</label>
                         <div class="input-group">
                             <div class="input-group-prepend">
@@ -207,13 +219,13 @@
                             <input type="text" name="a_search" value="{{ request('a_search') }}" class="form-control bg-dark text-white border-secondary input-anim" placeholder="Kitob nomi yoki muallif bo'yicha qidirish...">
                         </div>
                     </div>
-                    <div class="col-md-3 mb-2 mb-md-0">
-                        <label class="text-muted small text-uppercase font-weight-bold">Berilgan sana</label>
+                    <div class="col-12 col-md-3 mb-2 mb-md-0">
+                        <label class="text-muted small text-uppercase font-weight-bold">Qo'yilgan sana</label>
                         <input type="date" name="a_sana" value="{{ request('a_sana') }}" class="form-control bg-dark text-white border-secondary input-anim">
                     </div>
-                    <div class="col-md-3 d-flex gap-2">
+                    <div class="col-12 col-md-3 d-flex gap-2 search-form-actions">
                         <button type="submit" class="btn btn-info btn-anim flex-grow-1"><i class="fas fa-filter mr-1"></i> Qidirish</button>
-                        <a href="{{ url()->current() }}" class="btn btn-secondary btn-anim ml-2" title="Tozalash"><i class="fas fa-redo"></i></a>
+                        <a href="{{ url()->current() }}" class="btn btn-secondary btn-anim ml-2 search-clear-btn" title="Tozalash"><i class="fas fa-redo"></i></a>
                     </div>
                 </div>
             </form>
@@ -237,6 +249,7 @@
                             <div class="carousel-viewport">
                                 <div class="carousel-track">
                                     @foreach($chunk as $book)
+                                        @php $r = round($book->reyting ?? 0); $mavjud = $book->bosh_nusxa > 0; @endphp
                                         <div class="carousel-card">
                                             <div class="book-card">
                                                 <div class="book-cover">
@@ -254,14 +267,29 @@
                                                         <div class="book-desc">{{ \Illuminate\Support\Str::limit($book->izoh, 80) }}</div>
                                                     @endif
                                                     <div class="book-time">
-                                                        @if($book->berilgan_sana)
-                                                            <i class="far fa-clock mr-1"></i> {{ \Carbon\Carbon::parse($book->berilgan_sana)->format('d.m.Y H:i') }}
-                                                        @else
-                                                            <i class="far fa-clock mr-1"></i> Sana belgilanmagan
-                                                        @endif
+                                                        <i class="far fa-clock mr-1"></i> Qo'yilgan: {{ $book->created_at->timezone('Asia/Tashkent')->format('d.m.Y H:i') }}
                                                     </div>
                                                     <div class="book-bottom-row mt-auto pt-2">
-                                                        <span class="badge badge-pill badge-primary px-3 py-1">{{ $book->bosh_nusxa }}/{{ $book->umumiy_nusxa }} nusxa</span>
+                                                        <div class="book-stars" title="Reyting: {{ $book->reyting ?? 0 }}/5">
+                                                            @for ($i = 1; $i <= 5; $i++)
+                                                                <i class="fa-star {{ $i <= $r ? 'fas text-warning' : 'far text-muted' }}"></i>
+                                                            @endfor
+                                                        </div>
+                                                        <span class="badge badge-pill {{ $mavjud ? 'badge-primary' : 'badge-danger' }} px-3 py-1" title="Mavjud nusxa / Jami nusxa">
+                                                            {{ $book->bosh_nusxa }}<span class="opacity-75">/{{ $book->umumiy_nusxa }}</span> nusxa
+                                                        </span>
+                                                    </div>
+                                                    <div class="mt-2">
+                                                        @if($mavjud)
+                                                            <button type="button" class="btn-read-pill w-100 text-center borrow-action-btn">
+                                                                <i class="fas fa-hand-holding mr-1"></i> Arindaga olish
+                                                            </button>
+                                                        @else
+                                                            <button type="button" class="btn-read-pill disabled w-100 text-center" disabled
+                                                                    title="Hozirda boshqa foydalanuvchi(lar) ushbu kitobni arindada ushlab turibdi.">
+                                                                <i class="fas fa-clock mr-1"></i> Nusxa mavjud emas — kutib turing
+                                                            </button>
+                                                        @endif
                                                     </div>
                                                 </div>
                                             </div>
@@ -283,17 +311,20 @@
                                 <th style="width: 70px;">Rasmi</th>
                                 <th style="min-width: 160px;">Kitob nomi</th>
                                 <th style="min-width: 130px;">Muallif</th>
-                                <th class="text-center" style="width: 110px;">Nusxalar</th>
+                                <th class="text-center" style="width: 120px;">Nusxalar<br><span style="font-size:9.5px; font-weight:400; text-transform:none;">(mavjud/jami)</span></th>
+                                <th class="text-center" style="width: 130px;">Reyting</th>
                                 <th style="min-width: 180px;">Izoh</th>
-                                <th class="text-center" style="width: 150px;">Berilgan vaqti</th>
+                                <th class="text-center" style="width: 150px;">Qo'yilgan vaqti</th>
                                 <th class="text-center" style="width: 100px;">Holat</th>
+                                <th class="text-center" style="width: 190px;">Amallar</th>
                             </tr>
                         </thead>
                         <tbody id="booksTableBody">
                             @foreach($books as $index => $book)
+                                @php $r = round($book->reyting ?? 0); $mavjud = $book->bosh_nusxa > 0; @endphp
                                 <tr class="table-data-row" data-row-index="{{ $index }}">
-                                    <td class="text-muted font-weight-bold text-center">#{{ $book->id }}</td>
-                                    <td>
+                                    <td class="text-muted font-weight-bold text-center" data-label="ID">#{{ $book->id }}</td>
+                                    <td data-label="Rasmi">
                                         <div class="table-thumb">
                                             @if($book->rasm)
                                                 <img src="{{ asset('storage/' . $book->rasm) }}" alt="">
@@ -302,19 +333,34 @@
                                             @endif
                                         </div>
                                     </td>
-                                    <td class="text-white font-weight-bold">{{ $book->nomi }}</td>
-                                    <td class="text-muted">{{ $book->muallif }}</td>
-                                    <td class="text-center font-weight-bold text-light">{{ $book->bosh_nusxa }}/{{ $book->umumiy_nusxa }}</td>
-                                    <td class="small text-muted" title="{{ $book->izoh }}">{{ $book->izoh ? \Illuminate\Support\Str::limit($book->izoh, 60) : 'Izoh yo‘q' }}</td>
-                                    <td class="text-center small text-muted">
-                                        @if($book->berilgan_sana)
-                                            <i class="far fa-clock mr-1"></i> {{ \Carbon\Carbon::parse($book->berilgan_sana)->format('d.m.Y H:i') }}
-                                        @else
-                                            —
-                                        @endif
+                                    <td class="text-white font-weight-bold" data-label="Kitob nomi">{{ $book->nomi }}</td>
+                                    <td class="text-muted" data-label="Muallif">{{ $book->muallif }}</td>
+                                    <td class="text-center font-weight-bold {{ $mavjud ? 'text-light' : 'text-danger' }}" data-label="Nusxalar" title="Mavjud: {{ $book->bosh_nusxa }} / Jami: {{ $book->umumiy_nusxa }}">
+                                        {{ $book->bosh_nusxa }}<span class="text-muted small">/{{ $book->umumiy_nusxa }}</span>
                                     </td>
-                                    <td class="text-center">
+                                    <td class="text-center" data-label="Reyting" title="Reyting: {{ $book->reyting ?? 0 }}/5">
+                                        @for ($i = 1; $i <= 5; $i++)
+                                            <i class="fa-star small {{ $i <= $r ? 'fas text-warning' : 'far text-muted' }}"></i>
+                                        @endfor
+                                    </td>
+                                    <td class="small text-muted" data-label="Izoh" title="{{ $book->izoh }}">{{ $book->izoh ? \Illuminate\Support\Str::limit($book->izoh, 60) : 'Izoh yo‘q' }}</td>
+                                    <td class="text-center small text-muted" data-label="Qo'yilgan vaqti">
+                                        <i class="far fa-clock mr-1"></i> {{ $book->created_at->timezone('Asia/Tashkent')->format('d.m.Y H:i') }}
+                                    </td>
+                                    <td class="text-center" data-label="Holat">
                                         <span class="badge badge-primary"><i class="fas fa-hand-holding mr-1"></i> Arinda</span>
+                                    </td>
+                                    <td class="text-center" data-label="Amallar">
+                                        @if($mavjud)
+                                            <button type="button" class="btn btn-sm btn-outline-primary btn-anim w-100 borrow-action-btn">
+                                                <i class="fas fa-hand-holding mr-1"></i> Arindaga olish
+                                            </button>
+                                        @else
+                                            <button type="button" class="btn btn-sm btn-outline-secondary w-100" disabled
+                                                    title="Hozirda boshqa foydalanuvchi(lar) ushbu kitobni arindada ushlab turibdi.">
+                                                <i class="fas fa-clock mr-1"></i> Nusxa mavjud emas
+                                            </button>
+                                        @endif
                                     </td>
                                 </tr>
                             @endforeach
@@ -340,6 +386,23 @@
     </div>
 </div>
 
+{{-- ADMIN uchun "Arindaga olish" bosilganda chiqadigan ogohlantiruvchi modal --}}
+<div class="admin-borrow-modal-overlay" id="adminBorrowModalOverlay">
+    <div class="admin-borrow-modal-card">
+        <div class="admin-borrow-modal-icon">
+            <i class="fas fa-user-shield"></i>
+        </div>
+        <h5 class="admin-borrow-modal-title">Siz Adminsiz</h5>
+        <p class="admin-borrow-modal-text">
+            Kitobni arindaga olish faqat o'quvchilar (talabalar) uchun mavjud.<br>
+            Siz esa kitoblarni faqat <b>qo'sha olasiz va boshqara olasiz</b>.
+        </p>
+        <button type="button" class="admin-borrow-modal-close" id="adminBorrowModalClose">
+            <i class="fas fa-check mr-1"></i> Tushunarli
+        </button>
+    </div>
+</div>
+
 <style>
     .bg-soft-primary { background-color: rgba(78, 115, 223, 0.15) !important; }
     .bg-soft-info { background-color: rgba(54, 185, 204, 0.15) !important; }
@@ -353,6 +416,56 @@
     .toolbar-actions { gap: 14px; }
     .toolbar-divider { width: 1px; height: 32px; background: rgba(255,255,255,0.1); margin: 0 4px; }
     @media (max-width: 767px) { .toolbar-divider { display: none; } }
+
+    /* ==== Admin "Arindaga olish" ogohlantirish modali ==== */
+    .admin-borrow-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(3px);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        animation: adminBorrowModalFadeIn 0.2s ease;
+    }
+    .admin-borrow-modal-overlay.open { display: flex; }
+    @keyframes adminBorrowModalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .admin-borrow-modal-card {
+        background: #111827;
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 16px;
+        padding: 28px 26px;
+        width: 100%;
+        max-width: 320px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        animation: adminBorrowModalPop 0.25s ease;
+    }
+    @keyframes adminBorrowModalPop {
+        from { transform: scale(0.9); opacity: 0; }
+        to   { transform: scale(1); opacity: 1; }
+    }
+
+    .admin-borrow-modal-icon {
+        width: 56px; height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        background: rgba(78, 115, 223, 0.15);
+        color: #4dabf7;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px;
+    }
+    .admin-borrow-modal-title { color: #fff; font-weight: 700; margin-bottom: 8px; }
+    .admin-borrow-modal-text { color: #9ca3af; font-size: 13.5px; line-height: 1.5; margin-bottom: 20px; }
+    .admin-borrow-modal-close {
+        background-image: linear-gradient(135deg, #4e73df, #375ac4);
+        color: #fff; border: none; padding: 9px 22px;
+        border-radius: 20px; font-size: 13.5px; font-weight: 600;
+        cursor: pointer; transition: all 0.2s ease;
+    }
+    .admin-borrow-modal-close:hover { filter: brightness(1.1); transform: translateY(-2px); }
 
     /* ==== Tugmalar ==== */
     .btn-anim { position: relative; overflow: hidden; transition: transform 0.2s ease, box-shadow 0.25s ease, filter 0.2s ease; }
@@ -383,6 +496,12 @@
     .file-drop:hover { border-color: #4dabf7; background: rgba(77, 171, 247, 0.06); }
     .file-drop-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .file-drop-content { color: #9db4f5; font-size: 13px; }
+
+    /* ==== Reyting tanlagich (forma) ==== */
+    .star-picker { font-size: 22px; color: #495057; }
+    .star-picker .star-choice { cursor: pointer; margin-right: 4px; transition: transform 0.15s ease, color 0.15s ease; }
+    .star-picker .star-choice.fas { color: #f6c23e; }
+    .star-picker .star-choice:hover { transform: scale(1.2); }
 
     /* ==== Ko'rinish almashtirish tugmalari ==== */
     .view-toggle { display: flex; background: #1e293b; border-radius: 10px; padding: 4px; gap: 4px; }
@@ -420,6 +539,27 @@
     .book-desc { color: #8b95a5; font-size: 12.5px; line-height: 1.4; margin-bottom: 8px; }
     .book-time { color: #6b7280; font-size: 11.5px; margin-bottom: 4px; }
     .book-bottom-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .book-stars { font-size: 13px; white-space: nowrap; }
+    .btn-read-pill {
+        display: inline-block;
+        background-image: linear-gradient(135deg, #4e73df, #375ac4);
+        color: #fff; font-size: 12.5px; font-weight: 600; padding: 6px 14px; border-radius: 20px;
+        border: none; text-decoration: none; white-space: nowrap; transition: all 0.2s ease;
+        box-shadow: 0 3px 10px rgba(78, 115, 223, 0.3); cursor: pointer;
+    }
+    .btn-read-pill:hover { transform: translateY(-2px); filter: brightness(1.1); color: #fff; box-shadow: 0 6px 16px rgba(78, 115, 223, 0.45); }
+    .btn-read-pill.disabled {
+        background-image: none;
+        background: #374151;
+        color: #cbd5e1;
+        cursor: not-allowed;
+        box-shadow: none;
+        white-space: normal;
+        line-height: 1.3;
+        font-size: 11.5px;
+        padding: 8px 10px;
+    }
+    .btn-read-pill.disabled:hover { transform: none; filter: none; box-shadow: none; }
 
     /* ==== Jadval ==== */
     .table-thumb { width: 40px; height: 40px; border-radius: 8px; overflow: hidden; background: #263548; display: flex; align-items: center; justify-content: center; }
@@ -449,8 +589,101 @@
     #tablePagination .page-item.disabled .page-link { background: #16202c; color: #4b5563; pointer-events: none; }
 
     .empty-state { color: #9ca3af; }
-</style>
 
+    /* ===================== MOBIL (TELEFON) UCHUN MOSLASHUV ===================== */
+    @media (max-width: 767.98px) {
+        .container { padding-left: 12px; padding-right: 12px; }
+
+        .stat-card { padding: 12px !important; }
+        .stat-card .h4 { font-size: 19px; }
+
+        #formCard .card-body { padding: 18px !important; }
+        #formCard h5 { font-size: 15px; }
+        #formCard .card-body > .d-flex { row-gap: 14px; }
+        #formCard #toggleForm { margin-top: 4px; }
+
+        .toolbar-actions { width: 100%; gap: 10px !important; }
+        .view-toggle { order: 1; }
+        .toolbar-btn { flex: 1 1 auto; text-align: center; padding-left: 14px !important; padding-right: 14px !important; font-size: 13px; }
+        .btn-add-new.toolbar-btn { order: 3; }
+        a.toolbar-btn { order: 2; }
+
+        /* Qidiruv formasi — telefonda toza va tushunarli joylashuv */
+        .search-filter-form { padding: 14px !important; }
+        .search-filter-form label { font-size: 11px; margin-bottom: 4px; }
+        .search-filter-form .row > div { margin-bottom: 12px !important; }
+        .search-form-actions { gap: 8px !important; margin-bottom: 0 !important; }
+        .search-form-actions .btn { padding-top: 10px; padding-bottom: 10px; }
+        .search-clear-btn { flex: 0 0 46px; margin-left: 0 !important; }
+
+        /* Karusel: tabiiy barmoq bilan surish (swipe), o'ngdan-chapga bemalol suriladi */
+        .carousel-wrapper { gap: 0; }
+        .carousel-arrow { display: none !important; }
+        .carousel-viewport {
+            overflow-x: auto;
+            overflow-y: hidden;
+            scroll-snap-type: x mandatory;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            padding-bottom: 4px;
+        }
+        .carousel-viewport::-webkit-scrollbar { display: none; }
+        .carousel-track { padding: 2px 0; gap: 0; }
+        .carousel-card {
+            width: 100% !important;
+            max-width: none;
+            flex: 0 0 100%;
+            scroll-snap-align: start;
+            scroll-snap-stop: always;
+        }
+        .book-title { font-size: 14px; }
+        .book-author { font-size: 12px; }
+
+        /* Jadval: telefonda ustunli jadval o'rniga tartibli kartalar */
+        #tableView.table-responsive { overflow-x: visible; }
+        #tableView table, #tableView thead, #tableView tbody, #tableView th, #tableView td, #tableView tr { display: block; width: 100%; }
+        #tableView thead { display: none; }
+        #tableView table { border: none; background: transparent; }
+        #tableView .table-data-row {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            padding: 10px 12px;
+        }
+        #tableView .table-data-row td {
+            border: none;
+            padding: 7px 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: right;
+        }
+        #tableView .table-data-row td::before {
+            content: attr(data-label);
+            color: #6b7280;
+            font-size: 11px;
+            text-transform: uppercase;
+            font-weight: 700;
+            text-align: left;
+            flex-shrink: 0;
+        }
+        #tableView .table-data-row td[data-label="Rasmi"] { justify-content: flex-end; }
+        #tableView .table-data-row td .table-thumb { margin-left: auto; }
+        #tableView .table-data-row td[data-label="Kitob nomi"] { border-top: 1px solid rgba(255,255,255,0.06); padding-top: 10px; margin-top: 4px; }
+        #tableView .table-data-row td[data-label="Amallar"] { flex-direction: column; align-items: stretch; padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.06); margin-top: 4px; }
+        #tableView .table-data-row td[data-label="Amallar"]::before { margin-bottom: 6px; }
+
+        .table-footer-bar { flex-direction: column; align-items: stretch; text-align: center; }
+        #tablePagination { justify-content: center; flex-wrap: wrap; }
+    }
+
+    @media (max-width: 400px) {
+        .stat-card .h4 { font-size: 17px; }
+        .book-title { font-size: 13px; }
+    }
+</style>
 <script>
 function toggleForm() {
     const bookForm = document.getElementById('bookForm');
@@ -482,6 +715,27 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     bindFilePreview('rasm', 'fileDropContent');
 
+    // ---- Reyting tanlagich ----
+    const starPicker = document.getElementById('starPicker');
+    const reytingInput = document.getElementById('reytingInput');
+    if (starPicker) {
+        const stars = starPicker.querySelectorAll('.star-choice');
+        starPicker.addEventListener('click', function (e) {
+            const star = e.target.closest('.star-choice');
+            if (!star) return;
+            const val = parseInt(star.dataset.value);
+            reytingInput.value = val;
+            stars.forEach(s => {
+                const sv = parseInt(s.dataset.value);
+                s.classList.toggle('fas', sv <= val);
+                s.classList.toggle('far', sv > val);
+            });
+        });
+    }
+
+    // ---- Karusellarni qayta ishga tushirish funksiyalari ro'yxati ----
+    let carouselReinitFns = [];
+
     // ---- Grid / Jadval ko'rinishini almashtirish ----
     const gridBtn = document.getElementById('gridViewBtn');
     const tableBtn = document.getElementById('tableViewBtn');
@@ -495,6 +749,10 @@ document.addEventListener('DOMContentLoaded', function () {
         if (gridView) gridView.style.display = 'block';
         if (tableView) tableView.style.display = 'none';
         localStorage.setItem(VIEW_STORAGE_KEY, 'grid');
+
+        requestAnimationFrame(function () {
+            carouselReinitFns.forEach(function (fn) { fn(); });
+        });
     }
     function activateTableView() {
         if (tableBtn) { tableBtn.classList.add('active'); }
@@ -565,92 +823,183 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (totalRows > 0) renderTablePage(1);
 
-    // ---- Karusel (har bir qator mustaqil, 30 soniyada bitta qadam) ----
-    const STEP_INTERVAL = 30000;
+    // =====================================================================
+    // ====================  CHEKSIZ (INFINITE) CAROUSEL  =================
+    // =====================================================================
+    const STEP_INTERVAL = 30000; // Auto-slide oralig'i (kompyuter): 30 soniya
+    const STEP_INTERVAL_MOBILE = 15000; // Auto-slide oralig'i (telefon): 15 soniya
 
     document.querySelectorAll('.carousel-wrapper').forEach(function (wrapper) {
+        const viewport = wrapper.querySelector('.carousel-viewport');
         const track = wrapper.querySelector('.carousel-track');
         const prevBtn = wrapper.querySelector('.carousel-arrow-left');
         const nextBtn = wrapper.querySelector('.carousel-arrow-right');
-        if (!track) return;
+        if (!track || !viewport) return;
 
-        const originalCards = Array.from(track.children);
         const gap = 16;
+        const originalCards = Array.from(track.children);
+        const cardCount = originalCards.length;
+        if (cardCount === 0) return;
 
-        function getVisibleCount() {
+        const getVisibleCount = () => {
             const w = window.innerWidth;
             if (w <= 480) return 1;
             if (w <= 767) return 2;
             if (w <= 991) return 3;
             return 4;
-        }
+        };
+
+        let shouldLoop = false;
+        let cardWidth = 0;
+        let currentIndex = 0;
+        let isAnimating = false;
+        let autoInterval = null;
+        let resumeTimer = null;
+        let mobileAutoInterval = null;
+        let mobileResumeTimer = null;
 
         function applyCardWidths() {
-            const viewport = wrapper.querySelector('.carousel-viewport');
             const visibleCount = getVisibleCount();
             const viewportWidth = viewport.clientWidth;
-            const width = (viewportWidth - (visibleCount - 1) * gap) / visibleCount;
+            if (viewportWidth <= 0) return 0;
+            const width = Math.floor(
+                (viewportWidth - ((visibleCount - 1) * gap)) / visibleCount
+            );
             track.querySelectorAll('.carousel-card').forEach(card => {
                 card.style.width = width + 'px';
             });
             return width;
         }
 
-        const cardCount = originalCards.length;
-        let cardFullWidth = applyCardWidths() + gap;
-        const visibleEstimate = Math.max(1, Math.floor(wrapper.querySelector('.carousel-viewport').offsetWidth / cardFullWidth));
-        const shouldLoop = cardCount > visibleEstimate;
+        function setupClones() {
+            track.querySelectorAll('.carousel-card[data-clone="true"]').forEach(el => el.remove());
+            if (!shouldLoop) return;
 
-        if (shouldLoop) {
+            const endFrag = document.createDocumentFragment();
             originalCards.forEach(card => {
                 const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
                 clone.setAttribute('aria-hidden', 'true');
-                track.appendChild(clone);
+                endFrag.appendChild(clone);
             });
-            applyCardWidths();
+            track.appendChild(endFrag);
+
+            const startFrag = document.createDocumentFragment();
+            originalCards.forEach(card => {
+                const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
+                clone.setAttribute('aria-hidden', 'true');
+                startFrag.appendChild(clone);
+            });
+            track.insertBefore(startFrag, track.firstChild);
         }
 
-        function recalcCardWidth() {
-            cardFullWidth = applyCardWidths() + gap;
-            const resetPoint = cardFullWidth * cardCount;
+        function setPositionInstant(index) {
             track.style.transition = 'none';
-            track.style.transform = `translateX(-${resetPoint}px)`;
-            position = resetPoint;
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+            track.offsetHeight;
         }
 
-        let position = cardFullWidth * cardCount;
-        track.style.transition = 'none';
-        track.style.transform = `translateX(-${position}px)`;
+        function setPositionAnimated(index) {
+            track.style.transition = 'transform 0.7s ease';
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+        }
 
-        let autoInterval = null;
-        let resumeTimer = null;
+        function isMobile() {
+            return window.innerWidth <= 767;
+        }
+
+        function startMobileAuto() {
+            stopMobileAuto();
+            if (cardCount <= 1) return;
+            mobileAutoInterval = setInterval(function () {
+                const firstCard = track.querySelector('.carousel-card');
+                if (!firstCard) return;
+                const step = firstCard.getBoundingClientRect().width;
+                const maxScroll = viewport.scrollWidth - viewport.clientWidth;
+                let next = viewport.scrollLeft + step;
+                if (next >= maxScroll - 5) next = 0;
+                viewport.scrollTo({ left: next, behavior: 'smooth' });
+            }, STEP_INTERVAL_MOBILE);
+        }
+        function stopMobileAuto() {
+            if (mobileAutoInterval) clearInterval(mobileAutoInterval);
+            mobileAutoInterval = null;
+        }
+        function pauseMobileAutoAndResume() {
+            stopMobileAuto();
+            clearTimeout(mobileResumeTimer);
+            mobileResumeTimer = setTimeout(startMobileAuto, STEP_INTERVAL_MOBILE);
+        }
+
+        function reinit() {
+            if (isMobile()) {
+                // Telefonda: barmoq bilan tabiiy suriladi (native scroll) + avtomatik almashish
+                stopAuto();
+                track.querySelectorAll('.carousel-card[data-clone="true"]').forEach(el => el.remove());
+                track.style.transition = 'none';
+                track.style.transform = 'none';
+                track.querySelectorAll('.carousel-card').forEach(card => { card.style.width = ''; });
+                shouldLoop = false;
+                startMobileAuto();
+                return;
+            }
+
+            stopMobileAuto();
+            const width = applyCardWidths();
+            if (width <= 0) return;
+
+            const wasLooping = shouldLoop;
+            shouldLoop = cardCount > getVisibleCount();
+
+            setupClones();
+            cardWidth = Math.floor(width) + gap;
+            currentIndex = shouldLoop ? cardCount : 0;
+            setPositionInstant(currentIndex);
+
+            if (prevBtn) prevBtn.style.display = shouldLoop ? '' : 'none';
+            if (nextBtn) nextBtn.style.display = shouldLoop ? '' : 'none';
+
+            if (shouldLoop && !wasLooping) startAuto();
+            if (!shouldLoop && wasLooping) stopAuto();
+        }
 
         function moveForward() {
-            position += cardFullWidth;
-            track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex++;
+            setPositionAnimated(currentIndex);
         }
 
         function moveBackward() {
-            position -= cardFullWidth;
-            track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
-            if (position <= 0) {
-                setTimeout(() => {
-                    track.style.transition = 'none';
-                    position += cardFullWidth * cardCount;
-                    track.style.transform = `translateX(-${position}px)`;
-                }, 720);
-            }
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex--;
+            setPositionAnimated(currentIndex);
         }
+
+        track.addEventListener('transitionend', function (e) {
+            if (e.target !== track) return;
+            isAnimating = false;
+            if (!shouldLoop) return;
+
+            if (currentIndex >= cardCount * 2) {
+                currentIndex -= cardCount;
+                setPositionInstant(currentIndex);
+            } else if (currentIndex < cardCount) {
+                currentIndex += cardCount;
+                setPositionInstant(currentIndex);
+            }
+        });
 
         function startAuto() {
             if (!shouldLoop) return;
             stopAuto();
-            autoInterval = setInterval(moveBackward, STEP_INTERVAL);
+            autoInterval = setInterval(moveForward, STEP_INTERVAL);
         }
         function stopAuto() {
             if (autoInterval) clearInterval(autoInterval);
+            autoInterval = null;
         }
         function pauseAndResumeLater() {
             stopAuto();
@@ -664,13 +1013,46 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.addEventListener('mouseenter', stopAuto);
         wrapper.addEventListener('mouseleave', startAuto);
 
+        viewport.addEventListener('touchstart', function () {
+            if (isMobile()) pauseMobileAutoAndResume();
+        }, { passive: true });
+
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(recalcCardWidth, 200);
+            resizeTimer = setTimeout(reinit, 200);
         });
 
-        startAuto();
+        carouselReinitFns.push(reinit);
+
+        reinit();
+    });
+
+    requestAnimationFrame(function () {
+        carouselReinitFns.forEach(function (fn) { fn(); });
+    });
+
+    // ---- ADMIN "Arindaga olish" bosganda ogohlantirish beradi ----
+    const adminBorrowModalOverlay = document.getElementById('adminBorrowModalOverlay');
+    const adminBorrowModalClose = document.getElementById('adminBorrowModalClose');
+
+    function showAdminBorrowModal() {
+        if (adminBorrowModalOverlay) adminBorrowModalOverlay.classList.add('open');
+    }
+    function hideAdminBorrowModal() {
+        if (adminBorrowModalOverlay) adminBorrowModalOverlay.classList.remove('open');
+    }
+    if (adminBorrowModalClose) adminBorrowModalClose.addEventListener('click', hideAdminBorrowModal);
+    if (adminBorrowModalOverlay) {
+        adminBorrowModalOverlay.addEventListener('click', function (e) {
+            if (e.target === adminBorrowModalOverlay) hideAdminBorrowModal();
+        });
+    }
+
+    document.querySelectorAll('.borrow-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            showAdminBorrowModal();
+        });
     });
 
     @if($errors->any())

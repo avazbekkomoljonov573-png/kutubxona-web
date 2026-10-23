@@ -1,27 +1,168 @@
 @extends('layouts.app')
 
 @section('content')
+<style>
+    /* =====================================================================
+       PROFIL SAHIFASI — RESPONSIV TUZATISHLAR
+       ===================================================================== */
+
+    /* "Profil ma'lumotlari" kartasi — yangi, ixcham dizayn.
+       Har bir maydon o'z rangli ikonkasi bilan alohida "chip" ko'rinishida,
+       uzun matnlar (masalan email) endi kartadan tashqariga chiqib ketmaydi. */
+    .profile-info-list {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .info-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.05);
+        transition: background 0.2s ease, border-color 0.2s ease;
+    }
+    .info-item:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(78, 115, 223, 0.25);
+    }
+    .info-icon {
+        width: 36px;
+        height: 36px;
+        min-width: 36px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        flex-shrink: 0;
+    }
+    .info-icon.c-primary   { background: rgba(78, 115, 223, 0.15);  color: #4e73df; }
+    .info-icon.c-success   { background: rgba(56, 239, 125, 0.15);  color: #38ef7d; }
+    .info-icon.c-info      { background: rgba(59, 130, 246, 0.15);  color: #60a5fa; }
+    .info-icon.c-warning   { background: rgba(245, 158, 11, 0.15);  color: #fbbf24; }
+    .info-icon.c-danger    { background: rgba(248, 113, 113, 0.15); color: #f87171; }
+    .info-icon.c-secondary { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+    .info-content {
+        min-width: 0;
+        flex: 1;
+    }
+    .info-label {
+        font-size: 10.5px;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #94a3b8;
+        margin-bottom: 3px;
+    }
+    .info-value {
+        font-weight: 700;
+        color: #ffffff;
+        font-size: 14px;
+        line-height: 1.4;
+        word-break: break-word;
+        overflow-wrap: break-word;
+        max-width: 100%;
+    }
+    /* Email uzun bo'lsa ham chiroyli, "m" kabi bitta harf tashlanib qolmasin
+       uchun so'z o'rtasidan emas, faqat kerak bo'lgan joydan uziladi */
+    .info-item .info-value {
+        hyphens: auto;
+    }
+    .email-masked { display: none; }
+
+    /* Kompyuterda o'ng tomondagi "Profil ma'lumotlari" kartasi biroz kengroq bo'lsin */
+    @media (min-width: 992px) {
+        .col-lg-8.profile-main-col { flex: 0 0 auto; width: 58.333333%; }
+        .col-lg-4.profile-info-col { flex: 0 0 auto; width: 41.666667%; }
+    }
+
+    @media (max-width: 991.98px) {
+        .container.py-4 { padding-left: 16px; padding-right: 16px; }
+        .card-body.p-4 { padding: 24px 22px !important; }
+    }
+
+    @media (max-width: 767.98px) {
+        .container.py-4 { padding-left: 12px; padding-right: 12px; padding-top: 16px !important; }
+        .col-lg-8, .col-lg-4 { padding-left: 8px; padding-right: 8px; }
+        .card.bg-dark.text-white.border-0.shadow { border-radius: 14px !important; }
+        .card-body.p-4 { padding: 18px 12px !important; }
+        h3.mb-3 { font-size: 19px; }
+        h3.mb-3 i { font-size: 17px; }
+        p.text-muted { font-size: 13px; }
+
+        .row > .col-md-6,
+        .row > .col-md-4,
+        .row > .col-md-8 {
+            margin-bottom: 4px;
+        }
+
+        /* Profil rasm bo'limi: markazlashtirilgan, tugmalar to'liq eniga */
+        #avatarPreview {
+            width: 120px !important;
+            height: 120px !important;
+        }
+        .col-md-4.text-center .d-flex.justify-content-end.align-items-center.mt-3 {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            width: 100% !important;
+            margin-left: 0 !important;
+            gap: 10px !important;
+        }
+        #uploadBtn, #removeImageBtn {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+
+        /* Saqlash tugmasi to'liq eniga */
+        .d-flex.justify-content-end.mt-4 {
+            justify-content: stretch !important;
+        }
+        .d-flex.justify-content-end.mt-4 .btn-primary {
+            width: 100%;
+            min-width: 0 !important;
+        }
+
+        /* O'ng tomondagi "Profil ma'lumotlari" kartasi */
+        .d-flex.justify-content-between.align-items-start.mb-3 {
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        #smallAvatarPreview {
+            width: 56px !important;
+            height: 56px !important;
+        }
+    }
+
+    @media (max-width: 575.98px) {
+        .card-body.p-4 { padding: 18px 14px !important; }
+        h3.mb-3 { font-size: 18px; }
+        .form-group label.small { font-size: 11.5px; }
+        .form-control.bg-dark {
+            font-size: 15px !important;
+            padding: 10px 12px !important;
+        }
+        .alert.alert-secondary small { font-size: 11.5px; }
+        #avatarPreview { width: 100px !important; height: 100px !important; }
+        .info-item { padding: 11px 10px; gap: 10px; }
+        .info-icon { width: 32px; height: 32px; min-width: 32px; font-size: 13px; }
+        .info-value { font-size: 13.5px; }
+        .info-label { font-size: 10px; }
+        /* Faqat telefon (mobil) o'lchamida email qisqartirilgan holatda ko'rsatiladi */
+        .email-full { display: none; }
+        .email-masked { display: inline; }
+    }
+</style>
 <div class="container py-4">
     <div class="row">
-        <div class="col-lg-8">
+        <div class="col-lg-8 profile-main-col">
             <div class="card bg-dark text-white border-0 shadow" style="border-radius: 18px; background-color: #111827 !important;">
                 <div class="card-body p-4">
                     <h3 class="mb-3"><i class="fas fa-user-circle text-primary mr-2"></i> Profil</h3>
                     <p class="text-muted">Bu yerda profilingizni tahrirlashingiz mumkin. Kerakli ma'lumotlarni to'ldirib saqlang.</p>
 
-                    @if(session('success'))
-                        <div class="alert alert-success border-0">{{ session('success') }}</div>
-                    @endif
-
-                    @if($errors->any())
-                        <div class="alert alert-danger">
-                            <ul class="mb-0">
-                                @foreach($errors->all() as $error)
-                                    <li>{{ $error }}</li>
-                                @endforeach
-                            </ul>
-                        </div>
-                    @endif
+                 
 
                     <form method="POST" action="{{ route('profile') }}" enctype="multipart/form-data">
                         @csrf
@@ -137,7 +278,7 @@
             </div>
         </div>
 
-        <div class="col-lg-4">
+        <div class="col-lg-4 profile-info-col">
             <div class="card bg-dark text-white border-0 shadow" style="border-radius: 18px; background-color: #111827 !important;">
                 <div class="card-body p-4">
                     <div class="d-flex justify-content-between align-items-start mb-3">
@@ -156,54 +297,65 @@
                         </div>
                     </div>
 
-                    <div class="border rounded p-3" style="background: rgba(255,255,255,0.04);">
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-user-circle text-primary mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Ism va familya</div>
-                                <div class="font-weight-bold">{{ $user->name }} {{ $user->surname }}</div>
+                    <div class="profile-info-list">
+                        <div class="info-item">
+                            <div class="info-icon c-primary"><i class="fas fa-user-circle"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Ism va familya</div>
+                                <div class="info-value">{{ $user->name }} {{ $user->surname }}</div>
                             </div>
                         </div>
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-id-badge text-success mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Rol</div>
-                                <div>{{ ucfirst($user->rol ?? '-') }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-success"><i class="fas fa-id-badge"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Rol</div>
+                                <div class="info-value">{{ ucfirst($user->rol ?? '-') }}</div>
                             </div>
                         </div>
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-envelope text-info mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Email</div>
-                                <div>{{ $user->email }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-info"><i class="fas fa-envelope"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Email</div>
+                                @php
+                                    $emailParts = explode('@', $user->email ?? '');
+                                    $emailLocal = $emailParts[0] ?? '';
+                                    $emailDomain = $emailParts[1] ?? '';
+                                    $emailMasked = strlen($emailLocal) > 4
+                                        ? substr($emailLocal, 0, 4) . '*****@' . $emailDomain
+                                        : $user->email;
+                                @endphp
+                                <div class="info-value" title="{{ $user->email }}">
+                                    <span class="email-full">{{ $user->email }}</span>
+                                    <span class="email-masked">{{ $emailMasked }}</span>
+                                </div>
                             </div>
                         </div>
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-phone text-warning mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Telefon</div>
-                                <div>{{ $user->phone ?? '-' }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-warning"><i class="fas fa-phone"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Telefon</div>
+                                <div class="info-value">{{ $user->phone ?? '-' }}</div>
                             </div>
                         </div>
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-map-marker-alt text-danger mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Manzil</div>
-                                <div>{{ ($user->viloyat ?? '-') . ' / ' . ($user->tuman ?? '-') }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-danger"><i class="fas fa-map-marker-alt"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Manzil</div>
+                                <div class="info-value">{{ ($user->viloyat ?? '-') . ' / ' . ($user->tuman ?? '-') }}</div>
                             </div>
                         </div>
-                        <div class="mb-3 d-flex align-items-center">
-                            <i class="fas fa-birthday-cake text-secondary mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Yosh</div>
-                                <div>{{ $user->yosh ?? '-' }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-secondary"><i class="fas fa-birthday-cake"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Yosh</div>
+                                <div class="info-value">{{ $user->yosh ?? '-' }}</div>
                             </div>
                         </div>
-                        <div class="d-flex align-items-center">
-                            <i class="fas fa-calendar-alt text-primary mr-3"></i>
-                            <div>
-                                <div class="small text-uppercase text-muted">Tug'ilgan sana</div>
-                                <div>{{ $user->tugilgan ? \Carbon\Carbon::parse($user->tugilgan)->format('d-m-Y') : '-' }}</div>
+                        <div class="info-item">
+                            <div class="info-icon c-primary"><i class="fas fa-calendar-alt"></i></div>
+                            <div class="info-content">
+                                <div class="info-label">Tug'ilgan sana</div>
+                                <div class="info-value">{{ $user->tugilgan ? \Carbon\Carbon::parse($user->tugilgan)->format('d-m-Y') : '-' }}</div>
                             </div>
                         </div>
                     </div>

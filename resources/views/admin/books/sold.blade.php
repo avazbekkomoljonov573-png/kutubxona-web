@@ -2,7 +2,26 @@
 
 @section('content')
 @php
+    // Sotilgan kitob "sotildi" bo'lgach 7 kun (1 hafta) davomida ro'yxatda
+    // ko'rinib turadi, tagida aniq sana-vaqti bilan. 7 kun to'lgach avtomatik
+    // ro'yxatdan (jadval va kartalardan) yashiriladi — hozircha hech qayerga
+    // (tarixga) ko'chirilmaydi, faqat shu ro'yxatda ko'rinmay qo'yadi.
+    $sotilganChegara = now()->subDays(7);
+
     $books = \App\Kitob::where('sotuvda', true)
+        ->where(function ($q) use ($sotilganChegara) {
+            $q->where('sotildi', false)
+              ->orWhere(function ($qq) use ($sotilganChegara) {
+                  $qq->where('sotildi', true)
+                     ->where(function ($qqq) use ($sotilganChegara) {
+                         // Eski (migratsiyadan oldingi) sotilgan yozuvlarda
+                         // sotilgan_sana bo'lmasligi mumkin — bunday
+                         // yozuvlarni hozircha yashirmaymiz (whereNull orqali)
+                         $qqq->whereNull('sotilgan_sana')
+                             ->orWhere('sotilgan_sana', '>=', $sotilganChegara);
+                     });
+              });
+        })
         ->when(request('s_search'), function ($q, $search) {
             $q->where(function ($qq) use ($search) {
                 $qq->where('nomi', 'like', "%{$search}%")
@@ -39,11 +58,7 @@
         </div>
     </div>
 
-    @if (session('success'))
-        <div class="alert alert-success border-0 shadow-sm mb-4">
-            <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
-        </div>
-    @endif
+  
 
     {{-- Statistika panellari --}}
     <div class="row mb-4">
@@ -65,7 +80,7 @@
                     <div>
                         <div class="small text-muted">Sotilgan kitoblar</div>
                         <div class="h4 mb-0 font-weight-bold text-danger">{{ $jamiSotilgan }}</div>
-                        <p class="small text-muted mb-0 mt-1">O'quvchilar tomonidan xarid qilingan</p>
+                        <p class="small text-muted mb-0 mt-1">O'quvchilar tomonidan xarid qilingan (jami, hammavaqt)</p>
                     </div>
                     <div class="rounded p-2 bg-soft-danger"><i class="fas fa-check-circle text-danger fa-lg"></i></div>
                 </div>
@@ -317,9 +332,16 @@
                                                                 </button>
                                                             </form>
                                                         @else
-                                                            <button type="button" class="btn-read-pill disabled" disabled>
-                                                                <i class="fas fa-check mr-1"></i> Sotildi
-                                                            </button>
+                                                            <div class="sold-info">
+                                                                <button type="button" class="btn-read-pill disabled" disabled>
+                                                                    <i class="fas fa-check mr-1"></i> Sotildi
+                                                                </button>
+                                                                @if($book->sotilgan_sana)
+                                                                    <small class="sold-date-text">
+                                                                        <i class="far fa-clock mr-1"></i>{{ \Carbon\Carbon::parse($book->sotilgan_sana)->timezone('Asia/Tashkent')->format('d.m.Y H:i') }}
+                                                                    </small>
+                                                                @endif
+                                                            </div>
                                                         @endif
                                                     </div>
                                                 </div>
@@ -348,15 +370,15 @@
                             <th style="min-width: 200px;">Izoh / Tavsif</th>
                             <th class="text-center" style="width: 130px;">Qo'yilgan vaqt</th>
                             <th class="text-center" style="width: 150px;">Holat</th>
-                            <th class="text-center" style="width: 140px;">Amallar</th>
+                            <th class="text-center" style="width: 160px;">Amallar</th>
                         </tr>
                     </thead>
                     <tbody id="booksTableBody">
                         @forelse($books as $index => $book)
                             @php $r = round($book->reyting ?? 0); @endphp
                             <tr class="table-data-row" data-row-index="{{ $index }}">
-                                <td class="text-muted font-weight-bold text-center">#{{ $book->id }}</td>
-                                <td>
+                                <td class="text-muted font-weight-bold text-center" data-label="ID">#{{ $book->id }}</td>
+                                <td data-label="Rasm">
                                     <div class="table-thumb">
                                         @if($book->rasm)
                                             <img src="{{ asset('storage/' . $book->rasm) }}" alt="">
@@ -365,24 +387,24 @@
                                         @endif
                                     </div>
                                 </td>
-                                <td class="text-white font-weight-bold">{{ $book->nomi }}</td>
-                                <td class="text-muted">{{ $book->muallif }}</td>
-                                <td class="text-center text-success font-weight-bold">{{ number_format($book->narxi, 0, '.', ' ') }}<br><span class="small text-muted">so'm</span></td>
-                                <td class="text-center">
+                                <td class="text-white font-weight-bold" data-label="Nomi">{{ $book->nomi }}</td>
+                                <td class="text-muted" data-label="Muallif">{{ $book->muallif }}</td>
+                                <td class="text-center text-success font-weight-bold" data-label="Narxi">{{ number_format($book->narxi, 0, '.', ' ') }}<br><span class="small text-muted">so'm</span></td>
+                                <td class="text-center" data-label="Reyting">
                                     @for ($i = 1; $i <= 5; $i++)
                                         <i class="fa-star small {{ $i <= $r ? 'fas text-warning' : 'far text-muted' }}"></i>
                                     @endfor
                                 </td>
-                                <td class="small text-muted" title="{{ $book->izoh }}">{{ $book->izoh ? \Illuminate\Support\Str::limit($book->izoh, 60) : "Izoh yo'q" }}</td>
-                                <td class="text-center small text-muted">
+                                <td class="small text-muted" data-label="Izoh" title="{{ $book->izoh }}">{{ $book->izoh ? \Illuminate\Support\Str::limit($book->izoh, 60) : "Izoh yo'q" }}</td>
+                                <td class="text-center small text-muted" data-label="Sana">
                                     <i class="far fa-clock mr-1"></i> {{ $book->created_at->timezone('Asia/Tashkent')->format('d.m.Y') }}
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center" data-label="Holat">
                                     <span class="badge {{ $book->sotildi ? 'badge-danger' : 'badge-primary' }}">
                                         <i class="fas {{ $book->sotildi ? 'fa-check' : 'fa-tag' }} mr-1"></i> {{ $book->sotildi ? 'Sotildi' : 'Sotilishi bo\'lgan kitob' }}
                                     </span>
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center" data-label="Amallar">
                                     @if(!$book->sotildi)
                                         <form action="{{ route('admin.books.buy', $book->id) }}" method="POST">
                                             @csrf
@@ -391,9 +413,14 @@
                                             </button>
                                         </form>
                                     @else
-                                        <button type="button" class="btn btn-sm btn-secondary" disabled>
+                                        <button type="button" class="btn btn-sm btn-secondary btn-read" disabled>
                                             <i class="fas fa-check mr-1"></i> Sotildi
                                         </button>
+                                        @if($book->sotilgan_sana)
+                                            <div class="table-sold-date">
+                                                <i class="far fa-clock mr-1"></i>{{ \Carbon\Carbon::parse($book->sotilgan_sana)->timezone('Asia/Tashkent')->format('d.m.Y H:i') }}
+                                            </div>
+                                        @endif
                                     @endif
                                 </td>
                             </tr>
@@ -409,6 +436,7 @@
                 </table>
                 <div class="table-footer-bar mt-2" id="tableFooterBar" data-total="{{ $books->count() }}">
                     <div class="table-footer-info">
+                        <i class="fas fa-layer-group mr-1"></i>
                         @if($books->count() > 0)
                             Ko'rsatilmoqda <b id="tableRangeText">1-{{ min(5, $books->count()) }}</b> tadan <b>{{ $books->count() }}</b> qator bor
                         @else
@@ -430,128 +458,211 @@
     </div>
 </div>
 
+
+{{-- ADMIN uchun "Sotib olish" bosilganda chiqadigan ogohlantiruvchi modal --}}
+<div class="admin-buy-modal-overlay" id="adminBuyModalOverlay">
+    <div class="admin-buy-modal-card">
+        <div class="admin-buy-modal-icon">
+            <i class="fas fa-user-shield"></i>
+        </div>
+        <h5 class="admin-buy-modal-title">Siz Adminsiz</h5>
+        <p class="admin-buy-modal-text">
+            Sotib olish faqat o'quvchilar (talabalar) uchun mavjud.<br>
+            Siz esa kitoblarni faqat <b>sotuvga qo'ya olasiz</b>.
+        </p>
+        <button type="button" class="admin-buy-modal-close" id="adminBuyModalClose">
+            <i class="fas fa-check mr-1"></i> Tushunarli
+        </button>
+    </div>
+</div>
+
 <style>
     .bg-soft-primary { background-color: rgba(78, 115, 223, 0.15) !important; }
     .bg-soft-danger { background-color: rgba(220, 53, 69, 0.15) !important; }
     .bg-soft-success { background-color: rgba(28, 200, 138, 0.15) !important; }
 
+    /* ==== Admin "Sotib olish" ogohlantirish modali ==== */
+    .admin-buy-modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(3px);
+        z-index: 2000;
+        align-items: center;
+        justify-content: center;
+        animation: adminModalFadeIn 0.2s ease;
+    }
+    .admin-buy-modal-overlay.open { display: flex; }
+    @keyframes adminModalFadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-/* ====================== TABLE ====================== */
+    .admin-buy-modal-card {
+        background: #111827;
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 16px;
+        padding: 28px 26px;
+        width: 100%;
+        max-width: 320px;
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        animation: adminModalPop 0.25s ease;
+    }
+    @keyframes adminModalPop {
+        from { transform: scale(0.9); opacity: 0; }
+        to   { transform: scale(1); opacity: 1; }
+    }
 
-.table-responsive{
-    width:100%;
-    overflow-x:hidden;
-}
+    .admin-buy-modal-icon {
+        width: 56px; height: 56px;
+        margin: 0 auto 14px;
+        border-radius: 50%;
+        background: rgba(78, 115, 223, 0.15);
+        color: #4dabf7;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 24px;
+    }
+    .admin-buy-modal-title { color: #fff; font-weight: 700; margin-bottom: 8px; }
+    .admin-buy-modal-text { color: #9ca3af; font-size: 13.5px; line-height: 1.5; margin-bottom: 20px; }
+    .admin-buy-modal-close {
+        background-image: linear-gradient(135deg, #4e73df, #375ac4);
+        color: #fff; border: none; padding: 9px 22px;
+        border-radius: 20px; font-size: 13.5px; font-weight: 600;
+        cursor: pointer; transition: all 0.2s ease;
+    }
+    .admin-buy-modal-close:hover { filter: brightness(1.1); transform: translateY(-2px); }
 
-#tableView table{
-    width:100%;
-    table-layout:fixed;
-    border-collapse:collapse;
-}
+    /* ==== Sotilgan sana matni (grid karta) ==== */
+    .sold-info { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .sold-date-text {
+        color: #6b7280;
+        font-size: 10.5px;
+        white-space: nowrap;
+    }
 
-#tableView th,
-#tableView td{
-    padding:14px 12px;
-    vertical-align:middle;
-    word-wrap:break-word;
-    overflow:hidden;
-}
+    /* ==== Sotilgan sana matni (jadval) ==== */
+    .table-sold-date {
+        color: #6b7280;
+        font-size: 11px;
+        margin-top: 6px;
+        white-space: nowrap;
+    }
 
-/* ===== Ustun o'lchamlari ===== */
+    /* ====================== TABLE ====================== */
 
-#tableView th:nth-child(1),
-#tableView td:nth-child(1){
-    width:4%;
-}
+    .table-responsive{
+        width:100%;
+        overflow-x:hidden;
+    }
 
-#tableView th:nth-child(2),
-#tableView td:nth-child(2){
-    width:7%;
-}
+    #tableView table{
+        width:100%;
+        table-layout:fixed;
+        border-collapse:collapse;
+    }
 
-#tableView th:nth-child(3),
-#tableView td:nth-child(3){
-    width:16%;
-}
+    #tableView th,
+    #tableView td{
+        padding:14px 12px;
+        vertical-align:middle;
+        word-wrap:break-word;
+        overflow:hidden;
+    }
 
-#tableView th:nth-child(4),
-#tableView td:nth-child(4){
-    width:13%;
-}
+    /* ===== Ustun o'lchamlari ===== */
 
-#tableView th:nth-child(5),
-#tableView td:nth-child(5){
-    width:8%;
-}
+    #tableView th:nth-child(1),
+    #tableView td:nth-child(1){
+        width:4%;
+    }
 
-#tableView th:nth-child(6),
-#tableView td:nth-child(6){
-    width:8%;
-}
+    #tableView th:nth-child(2),
+    #tableView td:nth-child(2){
+        width:7%;
+    }
 
-#tableView th:nth-child(7),
-#tableView td:nth-child(7){
-    width:20%;
-}
+    #tableView th:nth-child(3),
+    #tableView td:nth-child(3){
+        width:16%;
+    }
 
-#tableView th:nth-child(8),
-#tableView td:nth-child(8){
-    width:10%;
-}
+    #tableView th:nth-child(4),
+    #tableView td:nth-child(4){
+        width:13%;
+    }
 
-#tableView th:nth-child(9),
-#tableView td:nth-child(9){
-    width:10%;
-}
+    #tableView th:nth-child(5),
+    #tableView td:nth-child(5){
+        width:8%;
+    }
 
-#tableView th:nth-child(10),
-#tableView td:nth-child(10){
-    width:12%;
-}
+    #tableView th:nth-child(6),
+    #tableView td:nth-child(6){
+        width:8%;
+    }
 
-/* ===== Matn ===== */
+    #tableView th:nth-child(7),
+    #tableView td:nth-child(7){
+        width:20%;
+    }
 
-#tableView td:nth-child(3){
-    font-weight:700;
-}
+    #tableView th:nth-child(8),
+    #tableView td:nth-child(8){
+        width:10%;
+    }
 
-#tableView td:nth-child(7){
-    white-space:normal;
-    line-height:1.5;
-}
+    #tableView th:nth-child(9),
+    #tableView td:nth-child(9){
+        width:10%;
+    }
 
-#tableView td:not(:nth-child(7)){
-    white-space:nowrap;
-    text-overflow:ellipsis;
-}
+    #tableView th:nth-child(10),
+    #tableView td:nth-child(10){
+        width:12%;
+    }
 
-/* ===== Rasm ===== */
+    /* ===== Matn ===== */
 
-.table-thumb{
-    width:55px;
-    height:55px;
-    margin:auto;
-}
+    #tableView td:nth-child(3){
+        font-weight:700;
+    }
 
-.table-thumb img{
-    width:100%;
-    height:100%;
-    object-fit:cover;
-}
+    #tableView td:nth-child(7){
+        white-space:normal;
+        line-height:1.5;
+    }
 
-/* ===== Tugma ===== */
+    #tableView td:not(:nth-child(7)){
+        white-space:nowrap;
+        text-overflow:ellipsis;
+    }
 
-.btn-read{
-    width:100%;
-    white-space:nowrap;
-    font-size:13px;
-}
+    /* ===== Rasm ===== */
 
-/* ===== Hover ===== */
+    .table-thumb{
+        width:55px;
+        height:55px;
+        margin:auto;
+    }
 
-.table-hover tbody tr:hover{
-    background:#2c3442 !important;
-}
+    .table-thumb img{
+        width:100%;
+        height:100%;
+        object-fit:cover;
+    }
+
+    /* ===== Tugma ===== */
+
+    .btn-read{
+        width:100%;
+        white-space:nowrap;
+        font-size:13px;
+    }
+
+    /* ===== Hover ===== */
+
+    .table-hover tbody tr:hover{
+        background:#2c3442 !important;
+    }
 
     .table-responsive { overflow-x: auto; }
     .table-responsive::-webkit-scrollbar { height: 6px; }
@@ -717,8 +828,282 @@
     #tablePagination .page-item.disabled .page-link { background: #16202c; color: #4b5563; pointer-events: none; }
 
     .empty-state { color: #9ca3af; }
-</style>
 
+    /* =========================================================
+       ================  MOBIL MOSLASHUV (TELEFON)  ============
+       ========================================================= */
+    @media (max-width: 767px) {
+        .container { padding-left: 12px; padding-right: 12px; }
+
+        /* --- 3D kub va sarlavha ---
+           Kompyuterda kub aylanib turadi, telefonda esa faqat
+           sarlavha va tavsif matni ko'rinadi, kub butunlay yashiriladi. */
+        .cube-header { justify-content: center; text-align: center; padding: 16px; gap: 10px; }
+        .cube-scene { display: none; }
+        .cube-caption { text-align: center; min-width: 100%; }
+        .cube-caption h4 { font-size: 16.5px; }
+        .cube-caption p { font-size: 12px; }
+
+        /* --- Statistika kartalari --- */
+        .stat-card { padding: 12px !important; }
+        .stat-card .h4 { font-size: 19px; }
+        .stat-card p { font-size: 11px !important; }
+
+        /* --- Yangi kitob qo'shish sarlavhasi va "Ochish" tugmasi
+               endi bir-biriga yopishib qolmasligi uchun orasiga
+               bo'shliq qo'yiladi --- */
+        #formCard .d-flex.justify-content-between.align-items-center.flex-wrap {
+            row-gap: 12px;
+        }
+        #formCard .d-flex.justify-content-between.align-items-center.flex-wrap > h5 {
+            width: 100%;
+        }
+        #formCard .d-flex.justify-content-between.align-items-center.flex-wrap > button {
+            margin-left: auto;
+        }
+
+        /* --- Yangi kitob qo'shish tugmalari --- */
+        .form-collapsible .d-flex.justify-content-end { flex-direction: column-reverse; gap: 10px !important; }
+        .form-collapsible .btn-anim { width: 100%; margin: 0 !important; }
+        #formCard .card-body { padding: 18px !important; }
+        #formCard h5 { font-size: 15px; }
+
+        /* --- Toolbar (Excel yuklash / Yangi Kitob / ko'rinish) --- */
+        .toolbar-actions { width: 100%; justify-content: center; gap: 8px !important; }
+        .toolbar-actions .btn-anim,
+        .toolbar-actions a.btn-anim { flex: 1 1 auto; text-align: center; justify-content: center; padding-left: 10px !important; padding-right: 10px !important; font-size: 12.5px; }
+        .view-toggle { order: -1; margin: 0 auto 6px; }
+
+        /* --- Qidiruv formasi --- */
+        form[method="GET"] .col-md-3.d-flex { flex-direction: row; }
+
+        /* --- Karusel: telefonda strelka tugmalari olib tashlanadi
+               (barmoq bilan surish orqali boshqariladi), shu hisobiga
+               karta butun ekran kengligini egallaydi --- */
+        .carousel-wrapper { gap: 0; }
+        .carousel-arrow { display: none !important; }
+        .carousel-viewport { width: 100%; }
+        .carousel-card { min-width: 0; width: 100% !important; }
+        .book-card { min-width: 0; }
+        .book-cover { height: 190px; }
+        .book-info { padding: 14px; }
+        .book-title {
+            white-space: normal;
+            overflow: visible;
+            text-overflow: initial;
+            font-size: 15px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .book-author { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .book-desc { display: block; font-size: 12px; }
+        .book-time { font-size: 11px; }
+        .price-tag { font-size: 11.5px; padding: 4px 10px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .badge-status { font-size: 10.5px; padding: 4px 10px; }
+
+        /* Yulduzcha va "Sotib olish" tugmasi endi bir qatorga
+           sig'maganda qirqilib qolmasin deb ustma-ust joylashadi,
+           tugma to'liq kenglikda va matni to'liq ko'rinadi */
+        .book-bottom-row { flex-direction: column; align-items: stretch; gap: 8px; }
+        .book-stars { text-align: center; font-size: 13px; }
+        .buy-form { width: 100%; }
+        .sold-info { width: 100%; }
+        .btn-read-pill {
+            width: 100%;
+            text-align: center;
+            padding: 10px 10px;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-sizing: border-box;
+        }
+
+        /* --- Jadval: mobil uchun butunlay qayta ishlangan,
+               "karta" ko'rinishidagi yangi dizayn ---
+               Har bir qator alohida karta bo'lib, tepada rasm + nom +
+               muallif, o'rtada narx/reyting/sana/holat kichik
+               "chiplar" shaklida, pastda esa to'liq kenglikdagi
+               harakat tugmasi joylashadi. */
+        .table-responsive {
+            overflow-x: visible;
+            margin-left: -1.5rem;
+            margin-right: -1.5rem;
+            width: calc(100% + 3rem);
+            padding-left: 0.75rem;
+            padding-right: 0.75rem;
+        }
+
+        /* Narxi/Reyting/Sana/Nomi/Muallif/Izoh matni endi qirqilib
+           "..." bo'lib qolmaydi, kerak bo'lsa ikkinchi qatorga tushadi */
+        #tableView td[data-label] {
+            white-space: normal !important;
+            text-overflow: clip !important;
+            overflow: visible !important;
+        }
+
+        #tableView table,
+        #tableView thead,
+        #tableView tbody { display: block; width: 100% !important; }
+
+        #tableView thead tr { position: absolute; top: -9999px; left: -9999px; }
+
+        #tableView tbody tr.table-data-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(180deg, #1e293b, #182333);
+            box-shadow: 0 6px 18px rgba(0,0,0,0.25);
+            position: relative;
+        }
+
+        #tableView td { display: block; border: none !important; }
+
+        /* ID raqami — kartaning yuqori chap burchagida kichik chip */
+        #tableView td[data-label="ID"] {
+            position: absolute;
+            top: 10px; left: 10px;
+            width: auto !important;
+            background: rgba(0,0,0,0.45);
+            color: #cbd5e1;
+            font-size: 11px;
+            padding: 3px 9px;
+            border-radius: 20px;
+            text-align: left !important;
+            z-index: 2;
+        }
+        #tableView td[data-label="ID"]::before { content: none; }
+
+        /* Rasm — kartaning tepasida to'liq kenglikda, katta va aniq */
+        #tableView td[data-label="Rasm"] {
+            width: 100% !important;
+            order: 1;
+            padding: 0 !important;
+        }
+        #tableView td[data-label="Rasm"]::before { content: none; }
+        #tableView td[data-label="Rasm"] .table-thumb {
+            width: 100%; height: 130px; margin: 0;
+            border-radius: 0;
+        }
+        #tableView td[data-label="Rasm"] .table-thumb img { border-radius: 0; }
+        #tableView td[data-label="Rasm"] .table-thumb i { font-size: 30px; }
+
+        /* Holat (Sotuvda/Sotildi) — rasm ustida, o'ng tepa burchakda */
+        #tableView td[data-label="Holat"] {
+            position: absolute;
+            top: 10px; right: 10px;
+            width: auto !important;
+            order: 1;
+            padding: 0 !important;
+            text-align: right !important;
+            z-index: 2;
+        }
+        #tableView td[data-label="Holat"]::before { content: none; }
+        #tableView td[data-label="Holat"] .badge { font-size: 11px; padding: 5px 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.35); }
+
+        /* Nomi va Muallif — rasm ostida, markazlashtirilgan sarlavha bo'limi */
+        #tableView td[data-label="Nomi"] {
+            width: 100% !important;
+            order: 2;
+            padding: 14px 14px 2px !important;
+            text-align: center !important;
+            font-size: 15.5px;
+        }
+        #tableView td[data-label="Nomi"]::before { content: none; }
+
+        #tableView td[data-label="Muallif"] {
+            width: 100% !important;
+            order: 3;
+            padding: 0 14px 12px !important;
+            text-align: center !important;
+            font-size: 12.5px;
+        }
+        #tableView td[data-label="Muallif"]::before {
+            font-family: "Font Awesome 5 Free";
+            font-weight: 900;
+            content: "\f044";
+            margin-right: 5px;
+            color: #6b7280;
+        }
+
+        /* Narxi / Reyting / Sana — bir qatorda 3 ta kichik "chip" */
+        #tableView td[data-label="Narxi"],
+        #tableView td[data-label="Reyting"],
+        #tableView td[data-label="Sana"] {
+            width: 33.333% !important;
+            order: 4;
+            padding: 10px 6px !important;
+            text-align: center !important;
+            border-top: 1px solid rgba(255,255,255,0.06) !important;
+            border-right: 1px solid rgba(255,255,255,0.06) !important;
+        }
+        #tableView td[data-label="Sana"] { border-right: none !important; }
+        #tableView td[data-label="Narxi"]::before,
+        #tableView td[data-label="Reyting"]::before,
+        #tableView td[data-label="Sana"]::before {
+            content: attr(data-label);
+            display: block;
+            font-size: 9.5px;
+            text-transform: uppercase;
+            font-weight: 700;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+        #tableView td[data-label="Narxi"] br { display: none; }
+        #tableView td[data-label="Narxi"] .small { display: block; font-size: 10px; }
+
+        /* Izoh — to'liq kenglikda, ajratilgan matn bloki */
+        #tableView td[data-label="Izoh"] {
+            width: 100% !important;
+            order: 5;
+            padding: 10px 14px !important;
+            border-top: 1px solid rgba(255,255,255,0.06) !important;
+            font-size: 12px;
+            text-align: left !important;
+        }
+        #tableView td[data-label="Izoh"]::before {
+            font-family: "Font Awesome 5 Free";
+            font-weight: 900;
+            content: "\f27a";
+            margin-right: 6px;
+            color: #6b7280;
+        }
+
+        /* Amallar — to'liq kenglikdagi, aniq ko'rinadigan tugma bloki */
+        #tableView td[data-label="Amallar"] {
+            width: 100% !important;
+            order: 6;
+            padding: 12px 14px 14px !important;
+            border-top: 1px solid rgba(255,255,255,0.06) !important;
+        }
+        #tableView td[data-label="Amallar"]::before { content: none; }
+        #tableView td[data-label="Amallar"] form { display: block; margin: 0; }
+        #tableView td[data-label="Amallar"] .btn-read {
+            width: 100%;
+            padding: 10px;
+            font-size: 13px;
+            border-radius: 10px;
+        }
+        #tableView td[data-label="Amallar"] .table-sold-date {
+            text-align: center;
+            margin-top: 8px;
+        }
+
+        .table-footer-bar { justify-content: center; text-align: center; }
+        .table-footer-info i { color: #4dabf7; }
+    }
+
+    @media (max-width: 480px) {
+        .book-cover { height: 170px; }
+        .admin-buy-modal-card { max-width: 90%; padding: 22px 18px; }
+    }
+</style>
 <script>
 function toggleForm() {
     const bookForm = document.getElementById('bookForm');
@@ -780,10 +1165,10 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // ---- Karusellarni qayta hisoblash funksiyalari ro'yxati ----
+    // ---- Karusellarni qayta ishga tushirish funksiyalari ro'yxati ----
     // (Grid ko'rinishi yashiringan holatda karusel kengligi noto'g'ri
     // hisoblanib qolishining oldini olish uchun kerak)
-    let carouselRecalcFns = [];
+    let carouselReinitFns = [];
 
     // ---- Grid / Jadval ko'rinishini almashtirish (tanlov saqlanadi) ----
     const gridBtn = document.getElementById('gridViewBtn');
@@ -801,9 +1186,9 @@ document.addEventListener('DOMContentLoaded', function () {
 
         // Karta bloki avval yashirin bo'lgani uchun karusel kengligi
         // noto'g'ri hisoblangan bo'lishi mumkin — endi ko'rinadigan
-        // bo'lgach, kenglikni qayta hisoblaymiz.
+        // bo'lgach, hammasini qayta hisoblaymiz.
         requestAnimationFrame(function () {
-            carouselRecalcFns.forEach(function (fn) { fn(); });
+            carouselReinitFns.forEach(function (fn) { fn(); });
         });
     }
     function activateTableView() {
@@ -872,105 +1257,161 @@ document.addEventListener('DOMContentLoaded', function () {
 
     if (totalRows > 0) renderTablePage(1);
 
-    // ---- Karusel (har bir qator mustaqil, 30 soniyada bitta qadam) ----
-    const STEP_INTERVAL = 30000;
+    // =====================================================================
+    // ====================  CHEKSIZ (INFINITE) CAROUSEL  =================
+    // =====================================================================
+    // Telefonda (<=767px) 15 soniyada, kompyuterda 30 soniyada avtomatik
+    // almashadi. Telefonda strelka tugmalari yo'q — faqat barmoq bilan
+    // surib (swipe) o'tkaziladi.
+    function getStepInterval() {
+        return window.innerWidth <= 767 ? 15000 : 30000;
+    }
 
     document.querySelectorAll('.carousel-wrapper').forEach(function (wrapper) {
+        const viewport = wrapper.querySelector('.carousel-viewport');
         const track = wrapper.querySelector('.carousel-track');
         const prevBtn = wrapper.querySelector('.carousel-arrow-left');
         const nextBtn = wrapper.querySelector('.carousel-arrow-right');
-        if (!track) return;
+        if (!track || !viewport) return;
 
-        const originalCards = Array.from(track.children);
         const gap = 16;
+        const originalCards = Array.from(track.children);
+        const cardCount = originalCards.length;
+        if (cardCount === 0) return;
 
-        function getVisibleCount() {
+        const getVisibleCount = () => {
             const w = window.innerWidth;
-            if (w <= 480) return 1;
-            if (w <= 767) return 2;
+            if (w <= 767) return 1;
             if (w <= 991) return 3;
             return 4;
-        }
+        };
 
-        function applyCardWidths() {
-            const viewport = wrapper.querySelector('.carousel-viewport');
-            const visibleCount = getVisibleCount();
-            const viewportWidth = viewport.clientWidth;
-            // Agar viewport hali kengligi 0 bo'lsa (masalan blok yashirin),
-            // eski kenglikni saqlab qolamiz.
-            const width = (viewportWidth - (visibleCount - 1) * gap) / visibleCount;
-            if (viewportWidth > 0) {
-                track.querySelectorAll('.carousel-card').forEach(card => { card.style.width = width + 'px'; });
-            }
-            return width;
-        }
-
-        const cardCount = originalCards.length;
-        let cardFullWidth = applyCardWidths() + gap;
-        const initialViewportWidth = wrapper.querySelector('.carousel-viewport').offsetWidth;
-        const visibleEstimate = Math.max(1, Math.floor(initialViewportWidth / cardFullWidth));
-        const shouldLoop = cardCount > visibleEstimate;
-
-        if (shouldLoop) {
-            originalCards.forEach(card => {
-                const clone = card.cloneNode(true);
-                clone.setAttribute('aria-hidden', 'true');
-                track.appendChild(clone);
-            });
-            applyCardWidths();
-        }
-
-        let position;
-
-        function recalcCardWidth() {
-            const newWidth = applyCardWidths();
-            if (newWidth <= 0) return; // hali ko'rinmayapti, keyinroq qayta urinamiz
-            cardFullWidth = newWidth + gap;
-            const resetPoint = cardFullWidth * cardCount;
-            track.style.transition = 'none';
-            track.style.transform = `translateX(-${resetPoint}px)`;
-            position = resetPoint;
-        }
-
-        position = cardFullWidth * cardCount;
-        track.style.transition = 'none';
-        track.style.transform = `translateX(-${position}px)`;
-
-        // Ushbu karuselning qayta hisoblash funksiyasini umumiy ro'yxatga qo'shamiz
-        carouselRecalcFns.push(recalcCardWidth);
-
+        let shouldLoop = false;
+        let cardWidth = 0;
+        let currentIndex = 0;
+        let isAnimating = false;
         let autoInterval = null;
         let resumeTimer = null;
 
-        function moveForward() {
-            position += cardFullWidth;
+        function applyCardWidths() {
+            const visibleCount = getVisibleCount();
+            const viewportWidth = viewport.clientWidth;
+            if (viewportWidth <= 0) return 0;
+            const width = Math.floor(
+                (viewportWidth - ((visibleCount - 1) * gap)) / visibleCount
+            );
+            track.querySelectorAll('.carousel-card').forEach(card => {
+                card.style.width = width + 'px';
+            });
+            return width;
+        }
+
+        function setupClones() {
+            track.querySelectorAll('.carousel-card[data-clone="true"]').forEach(el => el.remove());
+            if (!shouldLoop) return;
+
+            const endFrag = document.createDocumentFragment();
+            originalCards.forEach(card => {
+                const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
+                clone.setAttribute('aria-hidden', 'true');
+                endFrag.appendChild(clone);
+            });
+            track.appendChild(endFrag);
+
+            const startFrag = document.createDocumentFragment();
+            originalCards.forEach(card => {
+                const clone = card.cloneNode(true);
+                clone.setAttribute('data-clone', 'true');
+                clone.setAttribute('aria-hidden', 'true');
+                startFrag.appendChild(clone);
+            });
+            track.insertBefore(startFrag, track.firstChild);
+        }
+
+        function setPositionInstant(index) {
+            track.style.transition = 'none';
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+            track.offsetHeight;
+        }
+
+        function setPositionAnimated(index) {
             track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
+            track.style.transform = `translateX(-${index * cardWidth}px)`;
+        }
+
+        // Ekran hali to'liq render bo'lmagan bo'lsa (masalan sahifa
+        // ochilishining ilk lahzasida), kenglik 0 chiqishi mumkin —
+        // bunday holatda bir necha marta qayta urinib ko'ramiz, aks
+        // holda karta eskicha (torroq) kenglikda qolib ketardi.
+        function reinit(attempt) {
+            attempt = attempt || 0;
+            const width = applyCardWidths();
+            if (width <= 0) {
+                if (attempt < 20) {
+                    requestAnimationFrame(function () { reinit(attempt + 1); });
+                }
+                return;
+            }
+
+            shouldLoop = cardCount > getVisibleCount();
+
+            setupClones();
+            cardWidth = Math.floor(width) + gap;
+            currentIndex = shouldLoop ? cardCount : 0;
+            setPositionInstant(currentIndex);
+
+            if (prevBtn) prevBtn.style.display = shouldLoop ? '' : 'none';
+            if (nextBtn) nextBtn.style.display = shouldLoop ? '' : 'none';
+
+            if (shouldLoop) {
+                startAuto();
+            } else {
+                stopAuto();
+            }
+        }
+
+        function moveForward() {
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex++;
+            setPositionAnimated(currentIndex);
         }
 
         function moveBackward() {
-            position -= cardFullWidth;
-            track.style.transition = 'transform 0.7s ease';
-            track.style.transform = `translateX(-${position}px)`;
-            if (position <= 0) {
-                setTimeout(() => {
-                    track.style.transition = 'none';
-                    position += cardFullWidth * cardCount;
-                    track.style.transform = `translateX(-${position}px)`;
-                }, 720);
-            }
+            if (!shouldLoop || isAnimating) return;
+            isAnimating = true;
+            currentIndex--;
+            setPositionAnimated(currentIndex);
         }
+
+        track.addEventListener('transitionend', function (e) {
+            if (e.target !== track) return;
+            isAnimating = false;
+            if (!shouldLoop) return;
+
+            if (currentIndex >= cardCount * 2) {
+                currentIndex -= cardCount;
+                setPositionInstant(currentIndex);
+            } else if (currentIndex < cardCount) {
+                currentIndex += cardCount;
+                setPositionInstant(currentIndex);
+            }
+        });
 
         function startAuto() {
             if (!shouldLoop) return;
             stopAuto();
-            autoInterval = setInterval(moveBackward, STEP_INTERVAL);
+            autoInterval = setInterval(moveForward, getStepInterval());
         }
-        function stopAuto() { if (autoInterval) clearInterval(autoInterval); }
+        function stopAuto() {
+            if (autoInterval) clearInterval(autoInterval);
+            autoInterval = null;
+        }
         function pauseAndResumeLater() {
             stopAuto();
             clearTimeout(resumeTimer);
-            resumeTimer = setTimeout(startAuto, STEP_INTERVAL);
+            resumeTimer = setTimeout(startAuto, getStepInterval());
         }
 
         if (prevBtn) prevBtn.addEventListener('click', () => { moveBackward(); pauseAndResumeLater(); });
@@ -979,25 +1420,88 @@ document.addEventListener('DOMContentLoaded', function () {
         wrapper.addEventListener('mouseenter', stopAuto);
         wrapper.addEventListener('mouseleave', startAuto);
 
+        // ---- Telefon uchun barmoq bilan suring (swipe) ----
+        let touchStartX = 0;
+        let touchDeltaX = 0;
+        let isTouching = false;
+
+        viewport.addEventListener('touchstart', function (e) {
+            if (!shouldLoop) return;
+            isTouching = true;
+            touchStartX = e.touches[0].clientX;
+            touchDeltaX = 0;
+            stopAuto();
+            track.style.transition = 'none';
+        }, { passive: true });
+
+        viewport.addEventListener('touchmove', function (e) {
+            if (!isTouching || !shouldLoop) return;
+            touchDeltaX = e.touches[0].clientX - touchStartX;
+            track.style.transform = `translateX(${-(currentIndex * cardWidth) + touchDeltaX}px)`;
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', function () {
+            if (!isTouching || !shouldLoop) return;
+            isTouching = false;
+            const threshold = cardWidth * 0.18;
+            if (touchDeltaX <= -threshold) {
+                moveForward();
+            } else if (touchDeltaX >= threshold) {
+                moveBackward();
+            } else {
+                setPositionAnimated(currentIndex);
+            }
+            pauseAndResumeLater();
+        });
+
         let resizeTimer;
         window.addEventListener('resize', () => {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(recalcCardWidth, 200);
+            resizeTimer = setTimeout(function () { reinit(0); }, 200);
         });
 
-        startAuto();
+        carouselReinitFns.push(function () { reinit(0); });
+
+        reinit(0);
     });
 
-    // Sahifa birinchi marta "Karta" (grid) ko'rinishida ochilganda ham
-    // kenglikni bir marta aniq qayta hisoblab qo'yamiz (ba'zi brauzerlarda
-    // DOMContentLoaded paytida layout hali tugallanmagan bo'lishi mumkin).
     requestAnimationFrame(function () {
-        carouselRecalcFns.forEach(function (fn) { fn(); });
+        carouselReinitFns.forEach(function (fn) { fn(); });
+    });
+    window.addEventListener('load', function () {
+        carouselReinitFns.forEach(function (fn) { fn(); });
     });
 
     @if($errors->any())
         toggleForm();
     @endif
+
+    // ---- ADMIN "Sotib olish" bosganda haqiqiy xariddan to'xtatib, ogohlantirish beradi ----
+    const adminBuyModalOverlay = document.getElementById('adminBuyModalOverlay');
+    const adminBuyModalClose = document.getElementById('adminBuyModalClose');
+
+    function showAdminBuyModal() {
+        if (adminBuyModalOverlay) adminBuyModalOverlay.classList.add('open');
+    }
+    function hideAdminBuyModal() {
+        if (adminBuyModalOverlay) adminBuyModalOverlay.classList.remove('open');
+    }
+    if (adminBuyModalClose) adminBuyModalClose.addEventListener('click', hideAdminBuyModal);
+    if (adminBuyModalOverlay) {
+        adminBuyModalOverlay.addEventListener('click', function (e) {
+            if (e.target === adminBuyModalOverlay) hideAdminBuyModal();
+        });
+    }
+
+    document.querySelectorAll('form').forEach(function (form) {
+        if (form.action && form.action.includes('/buy')) {
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                showAdminBuyModal();
+            });
+        }
+    });
+
 });
 </script>
 @endsection

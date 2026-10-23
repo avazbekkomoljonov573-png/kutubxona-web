@@ -38,4 +38,10 @@ class User extends Authenticatable
         'tugilgan' => 'date',
         'last_active_at' => 'datetime',
     ];
+
+
+    public function viloyat()
+{
+    return $this->belongsTo(Viloyat::class);
+}
 }
